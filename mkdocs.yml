@@ -1,0 +1,17 @@
+site_name: Radar DP
+site_description: Novidades trabalhistas e previdenciárias para RH e Departamento Pessoal
+docs_dir: site_src
+site_dir: _site
+theme:
+  name: material
+  language: pt-BR
+  palette:
+    primary: green
+markdown_extensions:
+  - admonition
+nav:
+  - Início: index.md
+  - Arquivo: arquivo.md
+  - Sobre: sobre.md
+not_in_nav: |
+  /boletins/*
