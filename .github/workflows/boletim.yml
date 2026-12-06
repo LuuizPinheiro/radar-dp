@@ -1,0 +1,78 @@
+name: Boletim diário
+
+on:
+  workflow_dispatch:        # disparado às 06:30 BRT pelo despertador da Cloudflare
+  schedule:
+    - cron: "15 10 * * 1-5" # reserva: 07:15 BRT (a trava impede envio em dobro)
+
+concurrency:
+  group: boletim
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  boletim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -e .
+
+      - name: Gerar e enviar o boletim
+        id: executar
+        continue-on-error: true   # salva o progresso mesmo se um canal falhar
+        run: python -m radar_dp.executar
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_DESTINATARIOS: ${{ secrets.EMAIL_DESTINATARIOS }}
+
+      - name: Salvar boletim no repositório
+        run: |
+          git config user.name "radar-dp-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site_src
+          if git diff --cached --quiet; then
+            echo "Nada novo para salvar"
+          else
+            git commit -m "boletim: $(TZ=America/Sao_Paulo date +%F)"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Montar o site
+        run: mkdocs build --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Falhar se algum canal ficou sem envio
+        if: steps.executar.outcome == 'failure'
+        run: exit 1
+
+  publicar:
+    needs: boletim
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

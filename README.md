@@ -1,0 +1,117 @@
+# 📋 Radar DP
+
+Boletim diário **gratuito e open source** com as novidades trabalhistas e previdenciárias que
+interessam a quem trabalha com **RH e Departamento Pessoal**: legislação, eSocial, DCTFWeb,
+FGTS Digital, igualdade salarial e jurisprudência trabalhista.
+
+Todo dia útil, por volta das 06:30, o Radar DP:
+
+1. coleta as publicações oficiais do Diário Oficial da União e das páginas de notícias do
+   eSocial, da Receita Federal, do Ministério do Trabalho e Emprego, do INSS, do Ministério da
+   Previdência Social e do STF;
+2. separa o que é de DP com um filtro e com uma IA gratuita (Gemini, com Groq de reserva), que
+   escreve um resumo curto e o que muda na prática;
+3. entrega o boletim por **Telegram**, por **e-mail** e publica no **site** (GitHub Pages).
+
+> **Informativo, não substitui a publicação oficial nem orientação jurídica.** O título e o link
+> de cada item vêm sempre da fonte oficial, nunca da IA. Confira o link antes de aplicar qualquer
+> mudança.
+
+> **Não envie dados pessoais de funcionários** (nomes, CPF, salários). No plano gratuito do
+> Gemini, o Google pode usar o conteúdo enviado para melhorar seus produtos.
+
+## Custo: zero
+
+| Parte | Serviço (plano gratuito) |
+|---|---|
+| Rotina diária e site | GitHub Actions + GitHub Pages (repositório público) |
+| Horário pontual | Cloudflare Workers (cron) |
+| IA | Google Gemini e Groq |
+| Mensagens | Telegram Bot API |
+| E-mail | Gmail (senha de app) |
+
+## Monte o seu (cerca de 1 hora)
+
+1. **Faça um fork** deste repositório e mantenha-o **público** (Actions e Pages grátis).
+2. **Ajuste o `config.yaml`**: UF, município, palavras-chave e fontes.
+3. **Bot do Telegram:** fale com o [@BotFather](https://t.me/BotFather), use `/newbot` e guarde o
+   token. Mande qualquer mensagem para o seu bot e abra
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` para descobrir o seu `chat.id`.
+4. **Gmail:** ative a verificação em duas etapas na conta e crie uma
+   [senha de app](https://myaccount.google.com/apppasswords).
+5. **IA:** crie uma chave gratuita no [Google AI Studio](https://aistudio.google.com/apikey) e,
+   como reserva, outra no [Groq](https://console.groq.com/keys).
+6. **Secrets do GitHub** (*Settings → Secrets and variables → Actions*):
+
+   | Secret | Exemplo |
+   |---|---|
+   | `GEMINI_API_KEY` | chave do Google AI Studio |
+   | `GROQ_API_KEY` | chave do Groq (opcional) |
+   | `TELEGRAM_TOKEN` | token do BotFather |
+   | `TELEGRAM_CHAT_IDS` | `123456789` (vários separados por vírgula) |
+   | `GMAIL_USER` | `voce@gmail.com` |
+   | `GMAIL_APP_PASSWORD` | senha de app de 16 letras |
+   | `EMAIL_DESTINATARIOS` | `ela@empresa.com.br, outra@x.com` |
+
+7. **GitHub Pages:** em *Settings → Pages*, escolha a fonte **GitHub Actions**.
+8. **Teste:** em *Actions → Boletim diário → Run workflow*. O boletim chega no Telegram e no
+   e-mail, e o site aparece em `https://<usuario>.github.io/<repositorio>/`.
+9. **Despertador (horário pontual):** o agendamento do GitHub costuma atrasar até 1 hora. Para
+   receber às 06:30:
+   - crie um token *fine-grained* no GitHub, só para este repositório e com a permissão
+     **Actions: Read and write**;
+   - edite `GH_REPO` em `workers/despertador/wrangler.toml`;
+   - rode:
+
+     ```bash
+     cd workers/despertador
+     npm install
+     npx wrangler login
+     npx wrangler secret put GH_TOKEN
+     npx wrangler deploy
+     ```
+
+   O cron do próprio GitHub (07:15) continua como reserva, e o Radar DP nunca envia o mesmo
+   boletim duas vezes.
+
+## Desenvolvimento
+
+```bash
+python -m venv .venv
+.venv/Scripts/pip install -e ".[dev]"   # Linux/macOS: .venv/bin/pip
+.venv/Scripts/pytest -q
+python -m radar_dp.executar --data 2026-12-04   # sem as variáveis, só coleta e salva
+mkdocs serve                                     # pré-visualiza o site
+```
+
+Estrutura principal:
+
+- `radar_dp/fontes/`: coleta (DOU, páginas gov.br, RSS);
+- `radar_dp/filtro.py`: pré-filtro e itens já vistos;
+- `radar_dp/resumo.py`: IA;
+- `radar_dp/boletim.py`: formatação;
+- `radar_dp/envio.py`: Telegram e e-mail;
+- `radar_dp/executar.py`: orquestração;
+- `data/boletins/`: histórico em JSON;
+- `site_src/`: páginas do site.
+
+### Limitações conhecidas
+
+- **DOU:** a página pública "Leitura do Jornal" do in.gov.br estava fora do ar em 06/12/2026.
+  Enquanto isso, o boletim mostra "Fonte DOU indisponível hoje" e segue com as outras fontes.
+- **TST:** sem feed público. Por enquanto, súmulas e precedentes só chegam quando aparecem no
+  DOU ou nas notícias do STF.
+- Os portais gov.br não têm RSS. Se mudarem o layout, a fonte vira um aviso no boletim até
+  alguém ajustar `radar_dp/fontes/govbr.py`.
+
+## Próximos passos
+
+- Calendário de prazos (eSocial, DCTFWeb, FGTS Digital, salário, 13º, férias) com alertas.
+- Bot de perguntas no Telegram com respostas que citam a lei, usando o acervo
+  [ctresb/leis](https://github.com/ctresb/leis).
+
+## Créditos e licença
+
+- Acervo de legislação planejado para o bot de perguntas: [ctresb/leis](https://github.com/ctresb/leis)
+  (MIT), de João Davi.
+- Licença: [MIT](LICENSE).

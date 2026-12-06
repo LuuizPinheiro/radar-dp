@@ -1,0 +1,11 @@
+name = "radar-dp-despertador"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# 09:30 UTC = 06:30 em Brasília, de segunda a sexta.
+[triggers]
+crons = ["30 9 * * 1-5"]
+
+[vars]
+GH_REPO = "SEU-USUARIO/radar-dp"
+# GH_TOKEN é secreto: npx wrangler secret put GH_TOKEN
