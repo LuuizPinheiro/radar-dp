@@ -12,7 +12,7 @@ import yaml
 
 @dataclass(frozen=True)
 class FonteConfig:
-    tipo: Literal["dou", "rss"]
+    tipo: Literal["dou", "govbr", "rss"]
     nome: str
     url: str
     filtro: list[str]

@@ -42,10 +42,35 @@ orgaos:
   - Conselho Monetário Nacional
   - Banco Central do Brasil
 
+# Tipos: dou (Leitura do Jornal), govbr (página de notícias de portal gov.br;
+# aceita {ano} e {mes} na URL) e rss. `filtro` (opcional) mantém só os itens
+# que citam algum termo.
 fontes:
   - tipo: dou
     nome: DOU
     url: https://www.in.gov.br/leiturajornal
+  - tipo: govbr
+    nome: eSocial
+    url: https://www.gov.br/esocial/pt-br/noticias/colecao-TODAS-NOTICIAS
+  - tipo: govbr
+    nome: Receita Federal
+    url: https://www.gov.br/receitafederal/pt-br/assuntos/noticias/{ano}/{mes}
+    filtro: [eSocial, DCTFWeb, Reinf, previdenciári, folha de pagamento, FGTS, trabalh, empregador]
+  - tipo: govbr
+    nome: Ministério do Trabalho e Emprego
+    url: https://www.gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/{ano}/{mes}
+  - tipo: govbr
+    nome: INSS
+    url: https://www.gov.br/inss/pt-br/noticias
+    filtro: [empresa, empregador, eSocial, contribui, salário-maternidade, auxílio, atestado, perícia]
+  - tipo: govbr
+    nome: Ministério da Previdência Social
+    url: https://www.gov.br/previdencia/pt-br/noticias
+    filtro: [empresa, empregador, eSocial, contribui, FGTS, trabalh]
+  - tipo: rss
+    nome: STF
+    url: https://noticias.stf.jus.br/feed/
+    filtro: [trabalhist, trabalhador, empregad, previdenci, INSS, FGTS, CLT, repercussão geral]
 
 ia:
   provedores:
