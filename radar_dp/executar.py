@@ -1,0 +1,132 @@
+"""Rotina diária: coleta → filtro → resumo → salva → envia → site.
+
+Uso: python -m radar_dp.executar [--data AAAA-MM-DD] [--raiz .]
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import smtplib
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import holidays
+import httpx
+
+from radar_dp.boletim import carregar, formatar_email, formatar_telegram, salvar, ultimo_salvo
+from radar_dp.config import Config, Segredos, carregar_config
+from radar_dp.envio import enviar_email, enviar_telegram
+from radar_dp.filtro import Vistos, prefiltrar
+from radar_dp.fontes import Fonte, coletar_todas, criar_fontes
+from radar_dp.ia import gerar
+from radar_dp.modelos import Boletim
+from radar_dp.resumo import resumir
+from radar_dp.site import gerar_site
+
+log = logging.getLogger("radar_dp")
+
+JANELA_MAXIMA = 7
+USER_AGENT = "Mozilla/5.0 (compatible; RadarDP/0.1; +https://github.com/)"
+
+
+def _sem_segredos(erro: Exception) -> str:
+    """Descreve o erro sem a URL (a URL do Telegram contém o token do bot)."""
+    if isinstance(erro, httpx.HTTPStatusError):
+        return f"HTTP {erro.response.status_code}"
+    return type(erro).__name__
+
+
+def eh_dia_util(d: date) -> bool:
+    return d.weekday() < 5 and d not in holidays.Brazil(years=d.year)
+
+
+def _janela(data: date, pasta: Path) -> tuple[date, date]:
+    ultimo = ultimo_salvo(pasta)
+    if ultimo is None or ultimo >= data:
+        return data - timedelta(days=1), data
+    return max(ultimo + timedelta(days=1), data - timedelta(days=JANELA_MAXIMA)), data
+
+
+def _montar(data: date, raiz: Path, config: Config, cliente: httpx.Client,
+            fontes: list[Fonte], gerar_fn: Callable[[str], str]) -> Boletim:
+    pasta = raiz / "data" / "boletins"
+    desde, ate = _janela(data, pasta)
+    log.info("Coletando de %s a %s", desde, ate)
+    brutos, avisos = coletar_todas(fontes, desde, ate, cliente)
+    vistos = Vistos.carregar(raiz / "data" / "vistos.json", hoje=data)
+    candidatos = vistos.novos(prefiltrar(brutos, config.palavras_chave, config.orgaos))
+    log.info("%d itens coletados, %d candidatos novos", len(brutos), len(candidatos))
+    itens, avisos_resumo = resumir(candidatos, gerar_fn)
+    boletim = Boletim(data, itens, avisos + avisos_resumo)
+    salvar(boletim, pasta)
+    vistos.marcar(candidatos)
+    vistos.salvar()
+    return boletim
+
+
+def executar(data: date, raiz: Path, config: Config, segredos: Segredos, cliente: httpx.Client,
+             fontes: list[Fonte] | None = None, gerar_fn: Callable[[str], str] | None = None,
+             smtp_factory=smtplib.SMTP_SSL) -> Boletim | None:
+    raiz = Path(raiz)
+    pasta = raiz / "data" / "boletins"
+    if not eh_dia_util(data):
+        log.info("%s não é dia útil; nada a fazer", data)
+        return None
+
+    boletim = carregar(data, pasta)
+    if boletim is None:
+        if gerar_fn is None:
+            def gerar_fn(prompt: str) -> str:
+                return gerar(prompt, config.provedores, segredos, cliente)
+        boletim = _montar(data, raiz, config, cliente, fontes if fontes is not None else criar_fontes(config), gerar_fn)
+    elif boletim.enviado_telegram and boletim.enviado_email:
+        log.info("Boletim de %s já enviado; nada a fazer", data)
+        return boletim
+
+    if not boletim.enviado_telegram and segredos.telegram_token and segredos.telegram_chat_ids:
+        try:
+            enviar_telegram(formatar_telegram(boletim), segredos.telegram_token, segredos.telegram_chat_ids, cliente)
+            boletim.enviado_telegram = True
+            salvar(boletim, pasta)
+        except Exception as erro:
+            log.error("Falha no envio pelo Telegram: %s", _sem_segredos(erro))
+
+    if not boletim.enviado_email and segredos.gmail_user and segredos.email_destinatarios:
+        try:
+            enviar_email(*formatar_email(boletim), segredos, smtp_factory=smtp_factory)
+            boletim.enviado_email = True
+            salvar(boletim, pasta)
+        except Exception as erro:
+            log.error("Falha no envio do e-mail: %s", type(erro).__name__)
+
+    return boletim
+
+
+def _canal_pendente(b: Boletim, segredos: Segredos) -> bool:
+    tg = bool(segredos.telegram_token and segredos.telegram_chat_ids) and not b.enviado_telegram
+    em = bool(segredos.gmail_user and segredos.email_destinatarios) and not b.enviado_email
+    return tg or em
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    parser = argparse.ArgumentParser(description="Gera e envia o boletim diário do Radar DP.")
+    parser.add_argument("--data", type=date.fromisoformat, default=datetime.now(ZoneInfo("America/Sao_Paulo")).date())
+    parser.add_argument("--raiz", type=Path, default=Path("."))
+    args = parser.parse_args(argv)
+
+    config = carregar_config(args.raiz / "config.yaml")
+    segredos = Segredos.do_ambiente()
+    with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True) as cliente:
+        boletim = executar(args.data, args.raiz, config, segredos, cliente)
+    gerar_site(args.raiz / "data" / "boletins", args.raiz / "site_src")
+    if boletim is not None and _canal_pendente(boletim, segredos):
+        log.error("Algum canal configurado não recebeu o boletim")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

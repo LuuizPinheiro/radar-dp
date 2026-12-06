@@ -12,6 +12,7 @@ dependencies = [
   "beautifulsoup4>=4.12",
   "holidays>=0.50",
   "mkdocs-material>=9.5",
+  "tzdata; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
