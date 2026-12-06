@@ -1,0 +1,55 @@
+# Configuração pública do Radar DP. Segredos (chaves, tokens, e-mails, chat IDs)
+# ficam só em variáveis de ambiente — veja o README.
+
+perfil:
+  uf: PR
+  municipio: Francisco Beltrão
+  setor: cooperativa de credito
+
+# Termos que tornam uma publicação do DOU candidata ao boletim
+# (comparação sem acento e sem diferenciar maiúsculas).
+palavras_chave:
+  - CLT
+  - eSocial
+  - FGTS
+  - DCTFWeb
+  - contribuição previdenciária
+  - salário-mínimo
+  - salário mínimo
+  - igualdade salarial
+  - transparência salarial
+  - CAGED
+  - RAIS
+  - férias
+  - 13º
+  - décimo terceiro
+  - aviso prévio
+  - jornada
+  - trabalhista
+  - previdenciári
+  - INSS
+  - cooperativa
+  - súmula
+  - orientação jurisprudencial
+  - repercussão geral
+
+# Órgãos cujos atos no DOU entram como candidatos.
+orgaos:
+  - Ministério do Trabalho e Emprego
+  - Secretaria Especial da Receita Federal
+  - Ministério da Previdência Social
+  - Instituto Nacional do Seguro Social
+  - Conselho Monetário Nacional
+  - Banco Central do Brasil
+
+fontes:
+  - tipo: dou
+    nome: DOU
+    url: https://www.in.gov.br/leiturajornal
+
+ia:
+  provedores:
+    - nome: gemini
+      modelo: gemini-2.5-flash
+    - nome: groq
+      modelo: llama-3.3-70b-versatile

@@ -1,0 +1,28 @@
+[project]
+name = "radar-dp"
+version = "0.1.0"
+description = "Boletim diário de novidades trabalhistas e previdenciárias para RH/DP"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+  "httpx>=0.27",
+  "pyyaml>=6",
+  "feedparser>=6",
+  "beautifulsoup4>=4.12",
+  "holidays>=0.50",
+  "mkdocs-material>=9.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "respx>=0.21"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["radar_dp", "radar_dp.fontes"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

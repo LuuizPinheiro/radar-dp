@@ -1,0 +1,84 @@
+"""Configuração pública (config.yaml) e segredos (variáveis de ambiente)."""
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+import yaml
+
+
+@dataclass(frozen=True)
+class FonteConfig:
+    tipo: Literal["dou", "rss"]
+    nome: str
+    url: str
+    filtro: list[str]
+
+
+@dataclass(frozen=True)
+class ProvedorConfig:
+    nome: Literal["gemini", "groq"]
+    modelo: str
+
+
+@dataclass(frozen=True)
+class Config:
+    uf: str
+    municipio: str
+    setor: str
+    palavras_chave: list[str]
+    orgaos: list[str]
+    fontes: list[FonteConfig]
+    provedores: list[ProvedorConfig]
+
+
+def carregar_config(caminho: Path) -> Config:
+    dados = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
+    perfil = dados["perfil"]
+    return Config(
+        uf=perfil["uf"],
+        municipio=perfil["municipio"],
+        setor=perfil["setor"],
+        palavras_chave=list(dados.get("palavras_chave", [])),
+        orgaos=list(dados.get("orgaos", [])),
+        fontes=[
+            FonteConfig(f["tipo"], f["nome"], f["url"], list(f.get("filtro", [])))
+            for f in dados.get("fontes", [])
+        ],
+        provedores=[ProvedorConfig(p["nome"], p["modelo"]) for p in dados.get("ia", {}).get("provedores", [])],
+    )
+
+
+def _texto(env: Mapping[str, str], chave: str) -> str | None:
+    valor = env.get(chave, "").strip()
+    return valor or None
+
+
+def _lista(env: Mapping[str, str], chave: str) -> list[str]:
+    return [p.strip() for p in env.get(chave, "").split(",") if p.strip()]
+
+
+@dataclass(frozen=True)
+class Segredos:
+    gemini_key: str | None
+    groq_key: str | None
+    telegram_token: str | None
+    telegram_chat_ids: list[str]
+    gmail_user: str | None
+    gmail_app_password: str | None
+    email_destinatarios: list[str]
+
+    @classmethod
+    def do_ambiente(cls, env: Mapping[str, str] = os.environ) -> Segredos:
+        return cls(
+            gemini_key=_texto(env, "GEMINI_API_KEY"),
+            groq_key=_texto(env, "GROQ_API_KEY"),
+            telegram_token=_texto(env, "TELEGRAM_TOKEN"),
+            telegram_chat_ids=_lista(env, "TELEGRAM_CHAT_IDS"),
+            gmail_user=_texto(env, "GMAIL_USER"),
+            gmail_app_password=_texto(env, "GMAIL_APP_PASSWORD"),
+            email_destinatarios=_lista(env, "EMAIL_DESTINATARIOS"),
+        )
