@@ -5,6 +5,7 @@ Uso: python -m radar_dp.executar [--data AAAA-MM-DD] [--raiz .]
 from __future__ import annotations
 
 import argparse
+import hashlib
 import logging
 import smtplib
 from collections.abc import Callable
@@ -46,7 +47,14 @@ def _janela(data: date, pasta: Path) -> tuple[date, date]:
     ultimo = ultimo_salvo(pasta)
     if ultimo is None or ultimo >= data:
         return data - timedelta(days=1), data
-    return max(ultimo + timedelta(days=1), data - timedelta(days=JANELA_MAXIMA)), data
+    # Começa NO dia do último boletim: o que saiu depois das 06:30 daquele dia ainda não foi
+    # enviado. Itens repetidos são descartados por `Vistos`.
+    return max(ultimo, data - timedelta(days=JANELA_MAXIMA)), data
+
+
+def _id_chat(chat_id: str) -> str:
+    """Identificador do chat que pode ir para o repositório público (não revela o chat ID)."""
+    return hashlib.sha256(chat_id.encode()).hexdigest()[:16]
 
 
 def _montar(data: date, raiz: Path, config: Config, cliente: httpx.Client,
@@ -68,7 +76,7 @@ def _montar(data: date, raiz: Path, config: Config, cliente: httpx.Client,
 
 def executar(data: date, raiz: Path, config: Config, segredos: Segredos, cliente: httpx.Client,
              fontes: list[Fonte] | None = None, gerar_fn: Callable[[str], str] | None = None,
-             smtp_factory=smtplib.SMTP_SSL) -> Boletim | None:
+             smtp_factory=smtplib.SMTP_SSL, enviar: bool = True) -> Boletim | None:
     raiz = Path(raiz)
     pasta = raiz / "data" / "boletins"
     if not eh_dia_util(data):
@@ -85,13 +93,22 @@ def executar(data: date, raiz: Path, config: Config, segredos: Segredos, cliente
         log.info("Boletim de %s já enviado; nada a fazer", data)
         return boletim
 
+    if not enviar:
+        return boletim
+
     if not boletim.enviado_telegram and segredos.telegram_token and segredos.telegram_chat_ids:
-        try:
-            enviar_telegram(formatar_telegram(boletim), segredos.telegram_token, segredos.telegram_chat_ids, cliente)
-            boletim.enviado_telegram = True
-            salvar(boletim, pasta)
-        except Exception as erro:
-            log.error("Falha no envio pelo Telegram: %s", _sem_segredos(erro))
+        mensagens = formatar_telegram(boletim)
+        for chat_id in segredos.telegram_chat_ids:
+            if _id_chat(chat_id) in boletim.telegram_ok:
+                continue
+            try:
+                enviar_telegram(mensagens, segredos.telegram_token, [chat_id], cliente)
+                boletim.telegram_ok.append(_id_chat(chat_id))
+                salvar(boletim, pasta)
+            except Exception as erro:
+                log.error("Falha no envio pelo Telegram: %s", _sem_segredos(erro))
+        boletim.enviado_telegram = all(_id_chat(c) in boletim.telegram_ok for c in segredos.telegram_chat_ids)
+        salvar(boletim, pasta)
 
     if not boletim.enviado_email and segredos.gmail_user and segredos.email_destinatarios:
         try:
@@ -115,14 +132,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Gera e envia o boletim diário do Radar DP.")
     parser.add_argument("--data", type=date.fromisoformat, default=datetime.now(ZoneInfo("America/Sao_Paulo")).date())
     parser.add_argument("--raiz", type=Path, default=Path("."))
+    parser.add_argument("--sem-envio", action="store_true",
+                        help="só monta e salva o boletim (o workflow faz push antes de enviar)")
     args = parser.parse_args(argv)
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # o log de URL do httpx exporia o token do bot
 
     config = carregar_config(args.raiz / "config.yaml")
     segredos = Segredos.do_ambiente()
     with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True) as cliente:
-        boletim = executar(args.data, args.raiz, config, segredos, cliente)
+        boletim = executar(args.data, args.raiz, config, segredos, cliente, enviar=not args.sem_envio)
     gerar_site(args.raiz / "data" / "boletins", args.raiz / "site_src")
-    if boletim is not None and _canal_pendente(boletim, segredos):
+    if boletim is not None and not args.sem_envio and _canal_pendente(boletim, segredos):
         log.error("Algum canal configurado não recebeu o boletim")
         return 1
     return 0

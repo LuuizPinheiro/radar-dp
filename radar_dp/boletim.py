@@ -55,19 +55,28 @@ def ultimo_salvo(pasta: Path) -> date | None:
 
 # ---------- Telegram (HTML) ----------
 
-def _item_telegram(ir: ItemResumido) -> str:
+def _item_telegram(ir: ItemResumido, max_resumo: int = 600) -> str:
     i = ir.item
-    linhas = [f'<b><a href="{escape(i.link)}">{escape(i.titulo)}</a></b>', f"<i>{escape(i.orgao)}</i>"]
-    if ir.resumo:
-        linhas.append(escape(ir.resumo))
-    if ir.na_pratica:
-        linhas.append(f"Na prática: {escape(ir.na_pratica)}")
+    linhas = [f'<b><a href="{escape(i.link)}">{escape(i.titulo[:300])}</a></b>', f"<i>{escape(i.orgao[:150])}</i>"]
+    if ir.resumo and max_resumo > 0:
+        linhas.append(escape(ir.resumo[:max_resumo]))
+    if ir.na_pratica and max_resumo > 0:
+        linhas.append(f"Na prática: {escape(ir.na_pratica[:max_resumo // 2])}")
     return "\n".join(linhas)
 
 
 def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM) -> list[str]:
     cabecalho = f"📋 <b>Radar DP — {_br(b.data)}</b>"
-    blocos = [_item_telegram(i) for i in b.itens] or [SEM_NOVIDADES]
+    blocos = []
+    for ir in b.itens:
+        # Nunca cortar HTML no meio: se o bloco não cabe, encolhe o texto antes de escapar.
+        tamanho = 600
+        bloco = _item_telegram(ir, tamanho)
+        while len(bloco) > limite - len(cabecalho) - 2 and tamanho > 0:
+            tamanho //= 2
+            bloco = _item_telegram(ir, tamanho)
+        blocos.append(bloco)
+    blocos = blocos or [SEM_NOVIDADES]
     final = "\n".join(f"⚠️ {escape(a)}" for a in b.avisos)
     final = (final + "\n\n" if final else "") + f"<i>{escape(RODAPE)}</i>"
     blocos.append(final)
@@ -80,7 +89,7 @@ def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM) -> list[str]:
             atual = candidato
         else:
             partes.append(atual)
-            atual = bloco[:limite]
+            atual = bloco
     partes.append(atual)
     return partes
 

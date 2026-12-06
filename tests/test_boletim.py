@@ -76,3 +76,13 @@ def test_markdown():
     assert md.startswith("# Boletim de 07/12/2026")
     assert r"[Portaria \[X\]](https://fonte/0?a=1&b=2)" in md
     assert "Fonte DOU indisponível hoje." in md and RODAPE in md
+
+
+def test_bloco_gigante_nao_quebra_html():
+    import re
+    b = Boletim(D, [ir(titulo="T & <x>", resumo="&<" * 5000, pratica="p")], [])
+    partes = formatar_telegram(b)
+    assert all(len(p) <= 4096 for p in partes)
+    for p in partes:
+        assert p.count("<a ") == p.count("</a>") and p.count("<b>") == p.count("</b>")
+        assert not re.search(r"&(?!amp;|lt;|gt;|quot;|#x27;)", p)

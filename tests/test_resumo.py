@@ -59,3 +59,9 @@ def test_lista_vazia_nao_chama_ia():
     def nunca(p):
         raise AssertionError("não devia chamar")
     assert resumir([], nunca) == ([], [])
+
+
+def test_resumo_longo_e_cortado():
+    longo = "palavra " * 500
+    out, _ = resumir([a], lambda p: '[{"indice":0,"relevante":true,"resumo":"%s","na_pratica":"%s"}]' % (longo, longo))
+    assert len(out[0].resumo) <= 500 and len(out[0].na_pratica) <= 250

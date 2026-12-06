@@ -16,6 +16,7 @@ D = date(2026, 12, 7)  # segunda-feira
 TG = "https://api.telegram.org/botTOK/sendMessage"
 CFG = Config("PR", "Francisco Beltrão", "cooperativa de credito", ["fgts"], [], [], [])
 SEG = Segredos("g", None, "TOK", ["99"], "eu@gmail.com", "senha", ["ela@x.com"])
+SEG2 = Segredos("g", None, "TOK", ["11", "22"], "eu@gmail.com", "senha", ["ela@x.com"])
 ITEM = ItemBruto("eSocial", "Nova versão do eSocial", "eSocial", D, "https://fonte/1", "texto")
 
 
@@ -59,9 +60,9 @@ def ia_ok(prompt):
     return '[{"indice":0,"relevante":true,"resumo":"Resumo.","na_pratica":"Atualizar."}]'
 
 
-def rodar(tmp_path, data=D, fonte=None, gerar_fn=ia_ok, smtp=FakeSMTP):
-    return executar(data, tmp_path, CFG, SEG, httpx.Client(), fontes=[fonte or FonteEspia()],
-                    gerar_fn=gerar_fn, smtp_factory=smtp)
+def rodar(tmp_path, data=D, fonte=None, gerar_fn=ia_ok, smtp=FakeSMTP, segredos=SEG, enviar=True):
+    return executar(data, tmp_path, CFG, segredos, httpx.Client(), fontes=[fonte or FonteEspia()],
+                    gerar_fn=gerar_fn, smtp_factory=smtp, enviar=enviar)
 
 
 def test_dia_util():
@@ -119,7 +120,7 @@ def test_janela_desde_ultimo_boletim(tmp_path, respx_mock):
     salvar(Boletim(date(2026, 12, 4), [], [], True, True), tmp_path / "data/boletins")
     fonte = FonteEspia()
     rodar(tmp_path, fonte=fonte)
-    assert fonte.janelas == [(date(2026, 12, 5), D)]
+    assert fonte.janelas == [(date(2026, 12, 4), D)]  # inclui o dia do último boletim (notícias da tarde)
 
 
 def test_janela_maxima_de_7_dias(tmp_path, respx_mock):
@@ -157,3 +158,45 @@ def test_log_de_falha_nao_vaza_token(tmp_path, respx_mock, caplog):
     with caplog.at_level("ERROR"):
         rodar(tmp_path)
     assert "Telegram" in caplog.text and "TOK" not in caplog.text
+
+
+def test_item_da_tarde_do_dia_anterior_entra(tmp_path, respx_mock):
+    respx_mock.post(TG).mock(return_value=httpx.Response(200, json={"ok": True}))
+    rodar(tmp_path, fonte=FonteEspia(itens=[]))  # boletim de segunda às 06:30, sem nada
+    tarde = ItemBruto("MTE", "Publicado segunda à tarde", "MTE", D, "https://fonte/tarde", "")
+    b = rodar(tmp_path, data=date(2026, 12, 8), fonte=FonteEspia(itens=[tarde]))
+    assert [i.item.link for i in b.itens] == ["https://fonte/tarde"]
+
+
+def test_falha_em_um_chat_nao_reenvia_para_o_outro(tmp_path, respx_mock):
+    def responder(request):
+        chat = json.loads(request.content)["chat_id"]
+        return httpx.Response(403 if chat == "11" and responder.primeira else 200, json={"ok": True})
+    responder.primeira = True
+    rota = respx_mock.post(TG).mock(side_effect=responder)
+    b1 = rodar(tmp_path, segredos=SEG2)
+    assert not b1.enviado_telegram
+    chats_1 = [json.loads(c.request.content)["chat_id"] for c in rota.calls]
+    assert "22" in chats_1  # o chat 11 falhar não impede o 22
+    responder.primeira = False
+    b2 = rodar(tmp_path, segredos=SEG2)
+    chats_2 = [json.loads(c.request.content)["chat_id"] for c in rota.calls][len(chats_1):]
+    assert b2.enviado_telegram and chats_2 == ["11"]
+    assert '"11"' not in (tmp_path / "data/boletins/2026-12-07.json").read_text(encoding="utf-8")  # chat ID não vai ao repo público
+
+
+def test_so_montar_nao_envia_e_depois_envia(tmp_path, respx_mock):
+    rota = respx_mock.post(TG).mock(return_value=httpx.Response(200, json={"ok": True}))
+    fonte = FonteEspia()
+    b = rodar(tmp_path, fonte=fonte, enviar=False)
+    assert not rota.called and FakeSMTP.enviados == 0 and not b.enviado_telegram
+    assert carregar(D, tmp_path / "data/boletins") is not None
+    b = rodar(tmp_path, fonte=fonte)
+    assert b.enviado_telegram and b.enviado_email and len(fonte.janelas) == 1
+
+
+def test_main_silencia_log_de_url_do_httpx(tmp_path):
+    import logging
+    Path(tmp_path / "config.yaml").write_text(Path("config.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+    main(["--data", "2026-12-05", "--raiz", str(tmp_path)])
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING

@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # sempre o estado mais novo (outra execução pode ter salvo o boletim)
 
       - uses: actions/setup-python@v5
         with:
@@ -27,7 +29,34 @@ jobs:
 
       - run: pip install -e .
 
-      - name: Gerar e enviar o boletim
+      - name: Preparar o salvamento no repositório
+        run: |
+          git config user.name "radar-dp-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > /tmp/salvar.sh <<'SH'
+          set -e
+          git add data site_src
+          if git diff --cached --quiet; then echo "Nada novo para salvar"; exit 0; fi
+          git commit -m "boletim: $(TZ=America/Sao_Paulo date +%F) ($1)"
+          for tentativa in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            sleep 5
+          done
+          exit 1
+          SH
+
+      - name: Montar o boletim (sem enviar)
+        run: python -m radar_dp.executar --sem-envio
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+
+      # Salva ANTES de enviar: se outra execução rodar depois, ela encontra o boletim
+      # pronto e não coleta nem resume de novo.
+      - name: Salvar boletim montado
+        run: bash /tmp/salvar.sh montado
+
+      - name: Enviar o boletim
         id: executar
         continue-on-error: true   # salva o progresso mesmo se um canal falhar
         run: python -m radar_dp.executar
@@ -40,18 +69,9 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           EMAIL_DESTINATARIOS: ${{ secrets.EMAIL_DESTINATARIOS }}
 
-      - name: Salvar boletim no repositório
-        run: |
-          git config user.name "radar-dp-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data site_src
-          if git diff --cached --quiet; then
-            echo "Nada novo para salvar"
-          else
-            git commit -m "boletim: $(TZ=America/Sao_Paulo date +%F)"
-            git pull --rebase
-            git push
-          fi
+      - name: Salvar marcas de envio
+        if: always()
+        run: bash /tmp/salvar.sh enviado
 
       - name: Montar o site
         run: mkdocs build --strict

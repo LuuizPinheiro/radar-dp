@@ -13,6 +13,13 @@ log = logging.getLogger(__name__)
 
 AVISO_SEM_RESUMO = "Resumo automático indisponível hoje."
 LIMITE_TEXTO = 1500
+MAX_RESUMO = 500
+MAX_PRATICA = 250
+
+
+def _cortar(texto: str, limite: int) -> str:
+    texto = str(texto).strip()
+    return texto if len(texto) <= limite else texto[: limite - 1].rstrip() + "…"
 
 PROMPT = """Você ajuda profissionais de RH e Departamento Pessoal no Brasil (em especial de \
 cooperativas de crédito, mas o boletim serve a qualquer empresa).
@@ -73,5 +80,6 @@ def resumir(itens: list[ItemBruto], gerar_fn: Callable[[str], str], lote: int = 
             indice = r.get("indice")
             if not isinstance(indice, int) or not (0 <= indice < len(parte)) or not r.get("relevante"):
                 continue
-            resultado.append(ItemResumido(parte[indice], str(r.get("resumo", "")).strip(), str(r.get("na_pratica", "")).strip()))
+            resultado.append(ItemResumido(parte[indice], _cortar(r.get("resumo", ""), MAX_RESUMO),
+                                          _cortar(r.get("na_pratica", ""), MAX_PRATICA)))
     return resultado, ([AVISO_SEM_RESUMO] if falhou else [])

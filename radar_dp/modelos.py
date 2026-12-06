@@ -54,6 +54,7 @@ class Boletim:
     avisos: list[str] = field(default_factory=list)
     enviado_telegram: bool = False
     enviado_email: bool = False
+    telegram_ok: list[str] = field(default_factory=list)  # hashes dos chats que já receberam
 
     def to_dict(self) -> dict:
         return {
@@ -62,6 +63,7 @@ class Boletim:
             "avisos": list(self.avisos),
             "enviado_telegram": self.enviado_telegram,
             "enviado_email": self.enviado_email,
+            "telegram_ok": list(self.telegram_ok),
         }
 
     @classmethod
@@ -72,4 +74,5 @@ class Boletim:
             list(d.get("avisos", [])),
             bool(d.get("enviado_telegram", False)),
             bool(d.get("enviado_email", False)),
+            list(d.get("telegram_ok", [])),
         )
