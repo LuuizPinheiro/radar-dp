@@ -10,6 +10,7 @@ import {
   dataIsoValida, descrever, novoId, validarRegra,
   type Ajuste, type DiasUteis, type Esfera, type Regra, type Tipo,
 } from "./prazos/regras";
+import { hashChat } from "./seguranca";
 import { apagarRascunho, gravarRascunho, lerRascunho, type Rascunho } from "./rascunhos";
 import { enviar, esc, responderBotao, type Botao } from "./telegram";
 import type { Env } from "./tipos";
@@ -53,12 +54,12 @@ type Dados = {
 
 type Estado = Rascunho & { dados: Dados };
 
-const chave = (chatId: number) => String(chatId);
+const chave = (chatId: number) => hashChat(chatId); // como a tabela conversas: sem o id do chat no banco
 const novoToken = () => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
 const bt = (texto: string, acao: string, t: string): Botao => ({ texto, dados: `${acao}|${t}` });
 
 async function guardar(env: Env, chatId: number, e: Estado): Promise<void> {
-  await gravarRascunho(env.DB, chave(chatId), e);
+  await gravarRascunho(env.DB, await chave(chatId), e);
 }
 
 // ---------------------------------------------------------------- arquivo
@@ -156,7 +157,7 @@ export async function iniciarGerenciar(env: Env, chatId: number): Promise<void> 
 }
 
 export async function cancelar(env: Env, chatId: number): Promise<void> {
-  await apagarRascunho(env.DB, chave(chatId));
+  await apagarRascunho(env.DB, await chave(chatId));
   await enviar(env, chatId, CANCELADO);
 }
 
@@ -168,7 +169,7 @@ async function mostrarPendente(env: Env, chatId: number, d: Dados, regras?: Regr
   const fila = todas.filter((r) => !r.validado && !pulados.includes(r.id));
   const validadas = d.validadas ?? 0;
   if (!fila.length) {
-    await apagarRascunho(env.DB, chave(chatId));
+    await apagarRascunho(env.DB, await chave(chatId));
     const resto = pulados.length ? ` ${pulados.length} pulada(s) continua(m) pendente(s).` : "";
     await enviar(env, chatId, `🎉 Pronto! ${validadas} regra(s) validada(s).${resto}`);
     return;
@@ -506,7 +507,7 @@ async function salvar(env: Env, chatId: number, e: Estado): Promise<void> {
     if ("erro" in v) throw new Error(v.erro);
     await alterarPrazos(env, `prazos: corrigir ${id} (via Telegram)`, conferido((texto) => substituirNoTexto(texto, id, v.regra)));
   }
-  await apagarRascunho(env.DB, chave(chatId));
+  await apagarRascunho(env.DB, await chave(chatId));
   await enviar(env, chatId, SALVO);
 }
 
@@ -515,7 +516,7 @@ async function salvar(env: Env, chatId: number, e: Estado): Promise<void> {
 async function listar(env: Env, chatId: number, fluxo: "corrigir" | "remover", t: string): Promise<void> {
   const { regras } = await lerArquivo(env);
   if (!regras.length) {
-    await apagarRascunho(env.DB, chave(chatId));
+    await apagarRascunho(env.DB, await chave(chatId));
     await enviar(env, chatId, "Não há prazos cadastrados.");
     return;
   }
@@ -534,7 +535,7 @@ async function listar(env: Env, chatId: number, fluxo: "corrigir" | "remover", t
 export async function tratarBotao(env: Env, chatId: number, callbackId: string, dados: string): Promise<void> {
   await responderBotao(env, callbackId);
   const [acao, t] = dados.split("|");
-  const e = (await lerRascunho(env.DB, chave(chatId))) as Estado | null;
+  const e = (await lerRascunho(env.DB, await chave(chatId))) as Estado | null;
   if (!e || !t || e.dados?.t !== t) {
     await enviar(env, chatId, EXPIRADO);
     return;
@@ -595,7 +596,7 @@ async function aoBotao(env: Env, chatId: number, e: Estado, acao: string): Promi
     if (valor !== "remover") return naoCabe();
     const id = d.id!;
     await alterarPrazos(env, `prazos: remover ${id} (via Telegram)`, conferido((texto) => removerNoTexto(texto, id)));
-    await apagarRascunho(env.DB, chave(chatId));
+    await apagarRascunho(env.DB, await chave(chatId));
     await enviar(env, chatId, SALVO);
     return;
   }
@@ -618,7 +619,7 @@ async function aoBotao(env: Env, chatId: number, e: Estado, acao: string): Promi
 
 /** Texto digitado durante um fluxo é a resposta do passo. Devolve false se não há fluxo para responder. */
 export async function tratarTextoGerenciar(env: Env, chatId: number, texto: string): Promise<boolean> {
-  const e = (await lerRascunho(env.DB, chave(chatId))) as Estado | null;
+  const e = (await lerRascunho(env.DB, await chave(chatId))) as Estado | null;
   if (!e || e.passo === "menu") return false; // só o menu aberto: a pergunta vai para a IA
   await executar(env, chatId, async () => {
     if ((e.fluxo === "novo" || e.fluxo === "corrigir") && e.passo !== "resumo") {

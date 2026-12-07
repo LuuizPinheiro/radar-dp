@@ -5,7 +5,7 @@ import { lerRegras } from "../src/prazos/arquivo";
 import { AVISO_DADOS } from "../src/seguranca";
 import type { Env } from "../src/tipos";
 import { SQL_TRECHOS } from "./d1";
-import { criarEnv, mockFetch, requisicao, requisicaoBotao, rodar } from "./ajuda";
+import { CHAT, criarEnv, mockFetch, requisicao, requisicaoBotao, rodar } from "./ajuda";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -233,6 +233,15 @@ describe("gerenciar", () => {
     expect(c.puts[0].message).toBe("prazos: remover dctfweb (via Telegram)");
     expect(regra(c.puts[0].texto, "dctfweb")).toBeUndefined();
     expect(lerRegras(c.puts[0].texto)).toHaveLength(8);
+  });
+
+  it("gerenciar: rascunho guarda o chat em hash, não o id", async () => {
+    cenario();
+    const env = criarEnv();
+    await digitar(env, "/gerenciar");
+    const linhas = await env.DB.prepare("SELECT chat FROM rascunhos").all<{ chat: string }>();
+    expect(linhas.results).toHaveLength(1);
+    expect(linhas.results[0].chat).not.toContain(String(CHAT));
   });
 
   it("gerenciar: botão sem rascunho ou expirado avisa", async () => {
