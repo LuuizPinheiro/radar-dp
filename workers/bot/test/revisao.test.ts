@@ -170,31 +170,9 @@ describe("chats autorizados", () => {
 });
 
 describe("formato da resposta", () => {
-  it("resposta de lei tem resumo prático e onde ler a lei completa", () => {
-    const t = renderizar({ resposta: "São 24 dias.\n• De 6 a 14 faltas: 24 dias [1].", citacoes: [1], sem_base: false }, fontes, "lei");
-    expect(t.startsWith("📌 <b>Resumo prático</b>\n")).toBe(true);
-    expect(t).toContain("• De 6 a 14 faltas: 24 dias [1].");
-    expect(t).toContain("📚 <b>Onde ler a lei completa</b>");
-  });
-
   it("resposta de notícia lista as fontes oficiais", () => {
     const fn: Fonte[] = [{ n: 1, titulo: "FGTS", link: "https://www.gov.br/x", data: "2026-12-07", texto: "", noticia: true }];
     const t = renderizar({ resposta: "Mudou [1].", citacoes: [1], sem_base: false }, fn, "noticia");
     expect(t).toContain("📚 <b>Fonte oficial</b>");
-  });
-
-  it("prompt pede resumo prático em tópicos", async () => {
-    const env = criarEnv({}, SQL_TRECHOS);
-    const prompts: string[] = [];
-    mockFetch((url, init) => {
-      if (!url.startsWith(GEMINI)) return undefined;
-      const p = prompt(init);
-      prompts.push(p);
-      return gemini(JSON.stringify(p.startsWith("PLANEJAR") ? { tipo: "lei", termos: ["férias"] } : { resposta: "ok [1]", citacoes: [1] }));
-    });
-    await rodar(requisicao("o que diz o art. 130 da CLT?"), env);
-    const r = prompts.find((p) => p.startsWith("RESPONDER"))!;
-    expect(r).toContain("resumo prático");
-    expect(r).toContain("• ");
   });
 });

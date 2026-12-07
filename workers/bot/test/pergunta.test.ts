@@ -53,7 +53,7 @@ describe("perguntas", () => {
     const t = ultima(textos());
     expect(enviadas[0].metodo).toBe("sendChatAction");
     expect(t).toContain("30 dias de férias [1]");
-    expect(t).toContain('[1] <a href="https://normas.leg.br/?urn=urn:lex:br:federal:decreto.lei:1943-05-01;5452">CLT — Art. 130</a> (texto de 2026-10-13)');
+    expect(t).toContain('[1] <a href="https://normas.leg.br/?urn=urn:lex:br:federal:decreto.lei:1943-05-01;5452">CLT — Art. 130</a> · texto de 13/10/2026');
     expect(t).toContain(RODAPE);
   });
 
