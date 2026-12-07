@@ -1,4 +1,4 @@
-import { tratarBotao } from "./gerenciar";
+import { cancelar, iniciarGerenciar, tratarBotao, tratarTextoGerenciar } from "./gerenciar";
 import { cmdHoje, cmdPrazos, textoAjuda } from "./comandos";
 import { primeiraVez } from "./memoria";
 import { responderPergunta } from "./pergunta";
@@ -34,11 +34,19 @@ export async function tratarMensagem(env: Env, chatId: number, texto: string): P
     case "prazos":
       await enviar(env, chatId, await cmdPrazos(env));
       return;
+    case "gerenciar":
+      await iniciarGerenciar(env, chatId);
+      return;
+    case "cancelar":
+      await cancelar(env, chatId);
+      return;
     default:
       if (texto.trim().startsWith("/")) {
         await enviar(env, chatId, textoAjuda(env.ASSISTENTE));
         return;
       }
+      // Durante o /gerenciar, o texto é a resposta do passo, não pergunta para a IA.
+      if (await tratarTextoGerenciar(env, chatId, texto)) return;
       await enviar(env, chatId, await responderPergunta(env, chatId, texto.trim()));
   }
 }

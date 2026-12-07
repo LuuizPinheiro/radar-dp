@@ -37,7 +37,7 @@ export function requisicao(texto: string, opcoes: { chat?: number; segredo?: str
   });
 }
 
-export type Rota = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined;
+export type Rota = (url: string, init?: RequestInit) => Response | Promise<Response | undefined> | undefined;
 
 /** Mocka fetch: chamadas ao Telegram são gravadas; as demais vão para `rotas` (na ordem). */
 export function mockFetch(...rotas: Rota[]) {

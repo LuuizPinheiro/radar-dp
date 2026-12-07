@@ -1,6 +1,6 @@
 // Estado da conversa do /gerenciar, um por chat, guardado no D1.
 export type Rascunho = {
-  fluxo: "novo" | "corrigir" | "validar" | "remover";
+  fluxo: "menu" | "novo" | "corrigir" | "validar" | "remover";
   passo: string;
   dados: Record<string, unknown>;
 };

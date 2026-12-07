@@ -11,6 +11,8 @@ export function textoAjuda(assistente: string): string {
     "Comandos:",
     "/hoje: boletim de hoje",
     "/prazos: próximos vencimentos",
+    "/gerenciar: validar, criar, corrigir ou remover prazos",
+    "/cancelar: sair do /gerenciar sem salvar",
     "/ajuda: esta mensagem",
     "",
     "🔒 Não envie dados pessoais de funcionários (CPF, PIS, nomes com salário etc.).",
@@ -30,7 +32,7 @@ export type PrazosApi = {
   em_revisao: number;
 };
 
-export async function buscarJson<T>(env: Env, caminho: "api/boletins.json" | "api/prazos.json"): Promise<T | null> {
+export async function buscarJson<T>(env: Env, caminho: "api/boletins.json" | "api/prazos.json" | "api/feriados.json"): Promise<T | null> {
   try {
     const r = await fetch(new URL(caminho, env.SITE_URL).toString(), { signal: AbortSignal.timeout(10_000) });
     if (!r.ok) return null;
