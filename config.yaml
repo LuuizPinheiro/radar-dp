@@ -1,6 +1,9 @@
 # Configuração pública do Radar DP. Segredos (chaves, tokens, e-mails, chat IDs)
 # ficam só em variáveis de ambiente — veja o README.
 
+# Nome da assistente (aparece na saudação do Telegram e como remetente do e-mail).
+assistente: Claudinha do RH
+
 # Endereço do site (GitHub Pages), usado nos links do Telegram e do e-mail.
 site_url: https://luuizpinheiro.github.io/radar-dp/
 

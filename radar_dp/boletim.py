@@ -110,10 +110,17 @@ def _item_telegram(numero: int, ir: ItemResumido, max_resumo: int = 600) -> str:
     return "\n".join(linhas)
 
 
-def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM, site_url: str = "") -> list[str]:
+def _saudacao(assistente: str) -> str:
+    return f"Bom dia! Aqui é a {assistente}"
+
+
+def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM, site_url: str = "",
+                      assistente: str = "") -> list[str]:
     n = len(b.itens)
     subtitulo = f"{_contagem(n)} para o DP hoje" if n else SEM_NOVIDADES
     cabecalho = f"📋 <b>Radar DP</b> · {_br(b.data)}\n<i>{subtitulo}</i>"
+    if assistente:
+        cabecalho = f"☀️ <b>{escape(_saudacao(assistente))}</b>\n" + cabecalho
     folga = limite - len(cabecalho) - 2
 
     blocos: list[str] = []
@@ -134,6 +141,8 @@ def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM, site_url: str =
     if site_url:
         final.append(f'🌐 <a href="{escape(site_url)}">Ver todos os boletins no site</a>')
     final.append(f"<i>{escape(RODAPE)}</i>")
+    if assistente:
+        final.append(f"— {escape(assistente)} 💚")
     blocos.append("\n".join(final))
 
     partes: list[str] = []
@@ -178,7 +187,7 @@ def _item_email(numero: int, ir: ItemResumido) -> str:
     return "".join(partes)
 
 
-def formatar_email(b: Boletim, site_url: str = "") -> tuple[str, str, str]:
+def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tuple[str, str, str]:
     n = len(b.itens)
     grupos = _agrupar(b.itens)
     qtd = "sem novidades" if n == 0 else _contagem(n)
@@ -186,7 +195,8 @@ def formatar_email(b: Boletim, site_url: str = "") -> tuple[str, str, str]:
     resumo_topo = (f"{_contagem(n)} em {len(grupos)} fonte" + ("s" if len(grupos) != 1 else "")) if n else SEM_NOVIDADES
 
     # texto puro (para clientes sem HTML)
-    linhas = [f"RADAR DP — {_br(b.data)}", resumo_topo, ""]
+    linhas = [_saudacao(assistente) + " com as novidades de hoje.", ""] if assistente else []
+    linhas += [f"RADAR DP — {_br(b.data)}", resumo_topo, ""]
     linhas += [f"AVISO: {a}" for a in b.avisos]
     for fonte, numerados in grupos:
         linhas += ["", _nome_fonte(fonte).upper(), "-" * len(_nome_fonte(fonte))]
@@ -202,6 +212,8 @@ def formatar_email(b: Boletim, site_url: str = "") -> tuple[str, str, str]:
     if site_url:
         linhas.append(f"Todos os boletins: {site_url}")
     linhas.append(RODAPE)
+    if assistente:
+        linhas.append(f"— {assistente}")
     texto = "\n".join(linhas)
 
     # HTML (tabelas e CSS inline: é o que os clientes de e-mail entendem)
@@ -235,10 +247,14 @@ def formatar_email(b: Boletim, site_url: str = "") -> tuple[str, str, str]:
         f'<div style="font-size:22px;font-weight:bold">📋 Radar DP</div>'
         f'<div style="font-size:14px;opacity:.9;margin-top:4px">{_br(b.data)} · '
         "Novidades trabalhistas e previdenciárias para o DP</div></td></tr>"
-        f'<tr><td style="padding:16px 24px 12px;font-size:15px;font-weight:bold;color:#37474f">{resumo_topo}</td></tr>'
+        + (f'<tr><td style="padding:18px 24px 0;font-size:16px;color:#1f2933">☀️ {escape(_saudacao(assistente))} '
+           "com as novidades de hoje.</td></tr>" if assistente else "")
+        + f'<tr><td style="padding:16px 24px 12px;font-size:15px;font-weight:bold;color:#37474f">{resumo_topo}</td></tr>'
         + "".join(corpo)
         + '<tr><td style="padding:18px 24px;background:#fafafa;font-size:12px;color:#78909c;line-height:1.5">'
-        f"{link_site}{escape(RODAPE)}<br>Não envie dados pessoais de funcionários para o bot.</td></tr>"
+        f"{link_site}{escape(RODAPE)}<br>Não envie dados pessoais de funcionários para o bot."
+        + (f"<br><br>— {escape(assistente)} 💚" if assistente else "")
+        + "</td></tr>"
         "</table></td></tr></table></body></html>"
     )
     return assunto, texto, html

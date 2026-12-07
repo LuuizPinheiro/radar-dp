@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import smtplib
 from email.message import EmailMessage
+from email.utils import formataddr
 
 import httpx
 
@@ -22,12 +23,13 @@ def enviar_telegram(mensagens: list[str], token: str, chat_ids: list[str], clien
             r.raise_for_status()
 
 
-def enviar_email(assunto: str, texto: str, html: str, segredos: Segredos, smtp_factory=smtplib.SMTP_SSL) -> None:
+def enviar_email(assunto: str, texto: str, html: str, segredos: Segredos, smtp_factory=smtplib.SMTP_SSL,
+                 remetente_nome: str = "") -> None:
     if not segredos.email_destinatarios:
         return
     msg = EmailMessage()
     msg["Subject"] = assunto
-    msg["From"] = segredos.gmail_user
+    msg["From"] = formataddr((remetente_nome, segredos.gmail_user)) if remetente_nome else segredos.gmail_user
     msg["To"] = segredos.gmail_user
     msg["Bcc"] = ", ".join(segredos.email_destinatarios)
     msg.set_content(texto)

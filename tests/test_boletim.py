@@ -125,3 +125,19 @@ def test_email_agrupa_destaca_e_tem_botao():
 def test_email_aviso_em_destaque():
     html = formatar_email(Boletim(D, [], ["Fonte DOU indisponível hoje."]))[2]
     assert "Fonte DOU indisponível hoje." in html and "#fff4e5" in html.lower()
+
+
+def test_telegram_personalizado_com_assistente():
+    msg = formatar_telegram(boletim_misto(), assistente="Claudinha do RH")[0]
+    assert msg.startswith("☀️ <b>Bom dia! Aqui é a Claudinha do RH</b>")
+    assert "Radar DP" in msg and "3 novidades" in msg
+    assert "— Claudinha do RH" in "".join(formatar_telegram(boletim_misto(), assistente="Claudinha do RH"))
+
+
+def test_email_personalizado_com_assistente():
+    _, texto, html = formatar_email(boletim_misto(), assistente="Claudinha do RH")
+    assert "Bom dia! Aqui é a Claudinha do RH" in html and "Bom dia! Aqui é a Claudinha do RH" in texto
+
+
+def test_sem_assistente_nao_tem_saudacao():
+    assert "Bom dia" not in "".join(formatar_telegram(boletim_misto()))

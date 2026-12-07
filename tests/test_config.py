@@ -25,3 +25,7 @@ def test_config_exemplo_carrega():
 
 def test_config_tem_site_url():
     assert carregar_config(Path("config.yaml")).site_url == "https://luuizpinheiro.github.io/radar-dp/"
+
+
+def test_config_tem_assistente():
+    assert carregar_config(Path("config.yaml")).assistente == "Claudinha do RH"

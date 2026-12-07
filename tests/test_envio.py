@@ -66,3 +66,9 @@ def test_email_sem_destinatarios_nao_conecta():
     def fabrica(host, porta):
         raise AssertionError("não devia conectar")
     enviar_email("A", "t", "<p>t</p>", segredos(dest=()), smtp_factory=fabrica)
+
+
+def test_email_com_nome_do_remetente():
+    fake = FakeSMTP()
+    enviar_email("A", "t", "<p>t</p>", segredos(), smtp_factory=lambda h, p: fake, remetente_nome="Claudinha do RH")
+    assert fake.msg["From"] == "Claudinha do RH <eu@gmail.com>"
