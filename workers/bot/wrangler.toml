@@ -7,7 +7,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "radar-dp"
-database_id = "COLE_AQUI_O_ID"
+database_id = "59a6b276-02df-487b-b20c-df0c8d5808b5"
 
 [vars]
 SITE_URL = "https://luuizpinheiro.github.io/radar-dp/"

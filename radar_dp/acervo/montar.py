@@ -2,16 +2,29 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from radar_dp.acervo.fatiar import Trecho, fatiar_documento, fatiar_norma
 from radar_dp.config import Config, NormaAcervo, PastaAcervo, carregar_config
 
-__all__ = ["NormaAcervo", "PastaAcervo", "gerar_sql", "main", "montar_trechos"]
+__all__ = ["NormaAcervo", "PastaAcervo", "ancora_planalto", "gerar_sql", "main", "montar_trechos"]
 
 CRIAR = ("CREATE VIRTUAL TABLE trechos USING fts5(apelido, norma, rotulo, texto, "
          "link UNINDEXED, data_texto UNINDEXED, tokenize='unicode61 remove_diacritics 2');")
+
+
+_ROTULO_ARTIGO = re.compile(r"^Art\. (\d+)\D*?(?:-([A-Z]+))?(?: \(parte \d+\))?$")
+
+
+def ancora_planalto(rotulo: str) -> str:
+    """"Art. 130-A (parte 2)" -> "#art130a" (âncoras das páginas do Planalto)."""
+    m = _ROTULO_ARTIGO.match(rotulo)
+    if not m:
+        return ""
+    return f"#art{m.group(1)}{(m.group(2) or '').lower()}"
 
 
 def montar_trechos(raiz_leis: Path, config: Config) -> tuple[list[Trecho], list[str]]:
@@ -23,7 +36,10 @@ def montar_trechos(raiz_leis: Path, config: Config) -> tuple[list[Trecho], list[
         if not arquivo.is_file():
             avisos.append(f"Arquivo ausente no acervo: {n.caminho}")
             continue
-        trechos += fatiar_norma(arquivo.read_text(encoding="utf-8"), n.apelido, artigos=n.artigos)
+        fatias = fatiar_norma(arquivo.read_text(encoding="utf-8"), n.apelido, artigos=n.artigos)
+        if n.planalto:
+            fatias = [replace(t, link=n.planalto + ancora_planalto(t.rotulo)) for t in fatias]
+        trechos += fatias
     for p in config.acervo_pastas:
         pasta = raiz_leis / p.caminho
         if not pasta.is_dir():

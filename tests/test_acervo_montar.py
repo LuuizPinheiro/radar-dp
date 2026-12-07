@@ -82,3 +82,28 @@ def test_cli_caminhos_lista_config(capsys):
     assert linhas[0] == "federal/decretos-lei/1943/del-5452-1943-05-01.md"
     assert "constituicao.md" in linhas
     assert "jurisprudencia/tst/sumulas/" in linhas
+
+
+def test_link_do_planalto_com_ancora_do_artigo():
+    cfg = replace(CFG, acervo_normas=[
+        NormaAcervo("CLT", "federal/decretos-lei/1943/del-5452-1943-05-01.md", None,
+                    "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"),
+    ], acervo_pastas=[])
+    trechos, _ = montar_trechos(LEIS, cfg)
+    links = {t.rotulo: t.link for t in trechos}
+    assert links["Art. 130"] == "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm#art130"
+
+
+def test_ancora_do_planalto():
+    from radar_dp.acervo.montar import ancora_planalto
+    assert ancora_planalto("Art. 130-A (parte 2)") == "#art130a"
+    assert ancora_planalto("Art. 7º") == "#art7"
+    assert ancora_planalto("ADCT Art. 10") == ""
+    assert ancora_planalto("Súmula nº 1") == ""
+
+
+def test_config_le_link_do_planalto():
+    cfg = carregar_config(Path("config.yaml"))
+    clt = next(n for n in cfg.acervo_normas if n.apelido == "CLT")
+    assert clt.planalto == "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
+    assert all(n.planalto and n.planalto.startswith("https://www.planalto.gov.br/") for n in cfg.acervo_normas)

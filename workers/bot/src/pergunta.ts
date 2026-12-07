@@ -86,7 +86,8 @@ export function renderizar(resp: RespostaIA, fontes: Fonte[], tipo: Tipo): strin
   if (resp.sem_base || !citadas.length || !texto) {
     return `${tipo === "noticia" ? SEM_BASE_NOTICIA : SEM_BASE_LEI}\n\n<i>${RODAPE}</i>`;
   }
-  const linhas = [esc(texto), "", "📚 <b>Fontes</b>"];
+  const titulo = tipo === "noticia" ? "📚 <b>Fonte oficial</b>" : "📚 <b>Onde ler a lei completa</b>";
+  const linhas = ["📌 <b>Resumo prático</b>", esc(texto), "", titulo];
   for (const f of citadas) {
     const data = f.data ? ` (${f.noticia ? "boletim de" : "texto de"} ${esc(f.data)})` : "";
     linhas.push(`[${f.n}] <a href="${esc(f.link)}">${esc(f.titulo)}</a>${data}`);
@@ -127,7 +128,11 @@ export async function responderPergunta(env: Env, chatId: number, pergunta: stri
         "Regras:",
         "- Use SOMENTE as fontes numeradas abaixo. Não use conhecimento próprio.",
         "- Cite as fontes no texto como [n]. Não escreva links nem URLs.",
-        "- Responda em português, de forma direta e prática, em até 6 frases.",
+        "- Escreva um resumo prático para quem faz a rotina de DP, em português simples:",
+        "  1) primeira linha: a resposta direta, em 1 frase;",
+        "  2) depois, de 2 a 4 tópicos curtos, um por linha, começando com \"• \" (a regra, como fazer ou calcular, exceções e o que conferir);",
+        "  3) quando ajudar, um exemplo com números.",
+        "- Ponha a citação [n] no fim de cada tópico que vem de uma fonte.",
         "- Se as fontes não sustentam a resposta, use sem_base: true.",
         plano.tipo === "noticia" ? "- Notícia: só confirme o que estiver na fonte oficial; se não estiver, sem_base: true." : "",
         'Responda só JSON: {"resposta": "...", "citacoes": [1, 2], "sem_base": false}',

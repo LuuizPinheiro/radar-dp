@@ -99,25 +99,44 @@ ia:
 acervo:
   repositorio: https://github.com/ctresb/leis.git
   normas:
-    - {apelido: CLT, caminho: federal/decretos-lei/1943/del-5452-1943-05-01.md}
-    - {apelido: CF, caminho: constituicao.md, artigos: [7, 11]}
-    - {apelido: Lei do FGTS, caminho: federal/leis-ordinarias/1990/lei-8036-1990-05-11.md}
-    - {apelido: Lei de Custeio da Previdência, caminho: federal/leis-ordinarias/1991/lei-8212-1991-07-24.md}
-    - {apelido: Lei de Benefícios da Previdência, caminho: federal/leis-ordinarias/1991/lei-8213-1991-07-24.md}
-    - {apelido: Lei do 13º, caminho: federal/leis-ordinarias/1962/lei-4090-1962-07-13.md}
-    - {apelido: Lei do 13º (parcelas), caminho: federal/leis-ordinarias/1965/lei-4749-1965-08-12.md}
-    - {apelido: Lei do DSR, caminho: federal/leis-ordinarias/1949/lei-605-1949-01-05.md}
-    - {apelido: Lei do Vale-Transporte, caminho: federal/leis-ordinarias/1985/lei-7418-1985-12-16.md}
-    - {apelido: Lei do Seguro-Desemprego, caminho: federal/leis-ordinarias/1990/lei-7998-1990-01-11.md}
-    - {apelido: Lei da PLR, caminho: federal/leis-ordinarias/2000/lei-10101-2000-12-19.md}
-    - {apelido: Lei da Empresa Cidadã, caminho: federal/leis-ordinarias/2008/lei-11770-2008-09-09.md}
-    - {apelido: Lei do Aviso Prévio, caminho: federal/leis-ordinarias/2011/lei-12506-2011-10-11.md}
-    - {apelido: LGPD, caminho: federal/leis-ordinarias/2018/lei-13709-2018-08-14.md}
-    - {apelido: Lei da Igualdade Salarial, caminho: federal/leis-ordinarias/2023/lei-14611-2023-07-03.md}
-    - {apelido: Decreto da Igualdade Salarial, caminho: federal/decretos/2023/dec-11795-2023-11-23.md}
-    - {apelido: Lei das Cooperativas, caminho: federal/leis-ordinarias/1971/lei-5764-1971-12-16.md}
-    - {apelido: Lei das Cooperativas de Crédito, caminho: federal/leis-complementares/2009/lcp-130-2009-04-17.md}
-    - {apelido: Lei do Doméstico, caminho: federal/leis-complementares/2015/lcp-150-2015-06-01.md}
+    - {apelido: CLT, caminho: federal/decretos-lei/1943/del-5452-1943-05-01.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm}
+    - {apelido: CF, caminho: constituicao.md, artigos: [7, 11],
+       planalto: https://www.planalto.gov.br/ccivil_03/constituicao/constituicaocompilado.htm}
+    - {apelido: Lei do FGTS, caminho: federal/leis-ordinarias/1990/lei-8036-1990-05-11.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm}
+    - {apelido: Lei de Custeio da Previdência, caminho: federal/leis-ordinarias/1991/lei-8212-1991-07-24.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm}
+    - {apelido: Lei de Benefícios da Previdência, caminho: federal/leis-ordinarias/1991/lei-8213-1991-07-24.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm}
+    - {apelido: Lei do 13º, caminho: federal/leis-ordinarias/1962/lei-4090-1962-07-13.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l4090.htm}
+    - {apelido: Lei do 13º (parcelas), caminho: federal/leis-ordinarias/1965/lei-4749-1965-08-12.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l4749.htm}
+    - {apelido: Lei do DSR, caminho: federal/leis-ordinarias/1949/lei-605-1949-01-05.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l0605.htm}
+    - {apelido: Lei do Vale-Transporte, caminho: federal/leis-ordinarias/1985/lei-7418-1985-12-16.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l7418.htm}
+    - {apelido: Lei do Seguro-Desemprego, caminho: federal/leis-ordinarias/1990/lei-7998-1990-01-11.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l7998.htm}
+    - {apelido: Lei da PLR, caminho: federal/leis-ordinarias/2000/lei-10101-2000-12-19.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l10101.htm}
+    - {apelido: Lei da Empresa Cidadã, caminho: federal/leis-ordinarias/2008/lei-11770-2008-09-09.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/lei/l11770.htm}
+    - {apelido: Lei do Aviso Prévio, caminho: federal/leis-ordinarias/2011/lei-12506-2011-10-11.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12506.htm}
+    - {apelido: LGPD, caminho: federal/leis-ordinarias/2018/lei-13709-2018-08-14.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm}
+    - {apelido: Lei da Igualdade Salarial, caminho: federal/leis-ordinarias/2023/lei-14611-2023-07-03.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14611.htm}
+    - {apelido: Decreto da Igualdade Salarial, caminho: federal/decretos/2023/dec-11795-2023-11-23.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/decreto/d11795.htm}
+    - {apelido: Lei das Cooperativas, caminho: federal/leis-ordinarias/1971/lei-5764-1971-12-16.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/l5764.htm}
+    - {apelido: Lei das Cooperativas de Crédito, caminho: federal/leis-complementares/2009/lcp-130-2009-04-17.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp130.htm}
+    - {apelido: Lei do Doméstico, caminho: federal/leis-complementares/2015/lcp-150-2015-06-01.md,
+       planalto: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp150.htm}
   pastas:
     - {apelido: TST, caminho: jurisprudencia/tst/sumulas}
     - {apelido: TST, caminho: jurisprudencia/tst/orientacoes-jurisprudenciais}

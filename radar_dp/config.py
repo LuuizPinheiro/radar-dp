@@ -30,6 +30,7 @@ class NormaAcervo:
     apelido: str
     caminho: str  # relativo à raiz do ctresb/leis
     artigos: tuple[int, int] | None = None  # ex.: CF só arts. 7 a 11
+    planalto: str | None = None  # texto completo no Planalto (link mostrado pelo bot)
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,8 @@ def carregar_config(caminho: Path) -> Config:
         acervo_repositorio=str(acervo.get("repositorio") or ""),
         acervo_normas=[
             NormaAcervo(str(n["apelido"]), str(n["caminho"]),
-                        (int(n["artigos"][0]), int(n["artigos"][1])) if n.get("artigos") else None)
+                        (int(n["artigos"][0]), int(n["artigos"][1])) if n.get("artigos") else None,
+                        str(n["planalto"]) if n.get("planalto") else None)
             for n in acervo.get("normas", []) or []
         ],
         acervo_pastas=[PastaAcervo(str(x["apelido"]), str(x["caminho"])) for x in acervo.get("pastas", []) or []],
