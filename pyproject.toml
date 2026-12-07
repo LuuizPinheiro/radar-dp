@@ -23,7 +23,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["radar_dp", "radar_dp.fontes", "radar_dp.prazos"]
+packages = ["radar_dp", "radar_dp.fontes", "radar_dp.prazos", "radar_dp.acervo"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
