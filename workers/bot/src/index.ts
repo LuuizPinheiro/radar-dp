@@ -1,7 +1,7 @@
 import { cmdHoje, cmdPrazos, textoAjuda } from "./comandos";
 import { primeiraVez } from "./memoria";
 import { responderPergunta } from "./pergunta";
-import { AVISO_DADOS, autorizado, temDadoPessoal } from "./seguranca";
+import { AVISO_DADOS, autorizado, idsAutorizados, temDadoPessoal } from "./seguranca";
 import { enviar } from "./telegram";
 import type { Env } from "./tipos";
 
@@ -75,7 +75,9 @@ export default {
       return new Response("ok");
     }
     if (!autorizado(chatId, env)) {
-      console.log("chat não autorizado ignorado");
+      // Só os 4 últimos dígitos: o bastante para comparar sem expor o ID inteiro no log.
+      const finais = idsAutorizados(env).map((id) => `…${id.slice(-4)}`).join(", ") || "nenhum";
+      console.log(`chat não autorizado ignorado (chegou …${String(chatId).slice(-4)}; autorizados: ${finais})`);
       return new Response("ok");
     }
     if (!(await primeiraVez(env.DB, update.update_id))) {

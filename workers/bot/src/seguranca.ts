@@ -6,11 +6,13 @@ export const AVISO_DADOS =
 const CPF = /(?<![\d.])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d])/;
 const PIS = /(?<![\d.])\d{3}\.?\d{5}\.?\d{2}-?\d(?![\d])/;
 
+/** IDs autorizados. Tolera aspas, espaços e as marcas de "colar" (ESC[200~ … ESC[201~) do terminal. */
+export function idsAutorizados(env: Env): string[] {
+  return (env.TELEGRAM_CHAT_IDS ?? "").replace(/\u001b?\[\d+~/g, "").match(/-?\d+/g) ?? [];
+}
+
 export function autorizado(chatId: number, env: Env): boolean {
-  return env.TELEGRAM_CHAT_IDS.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .includes(String(chatId));
+  return idsAutorizados(env).includes(String(chatId));
 }
 
 export async function hashChat(chatId: number): Promise<string> {

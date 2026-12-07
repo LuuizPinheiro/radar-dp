@@ -158,3 +158,13 @@ describe("revisão: página oficial", () => {
     expect(lidos).toBeLessThan(400_000);
   });
 });
+
+describe("chats autorizados", () => {
+  it("aceita IDs com caracteres invisíveis, aspas ou espaços colados junto", async () => {
+    const { autorizado } = await import("../src/seguranca");
+    const env = criarEnv({ TELEGRAM_CHAT_IDS: '\u001b[200~"4242"\u001b[201~\r\n' });
+    expect(autorizado(4242, env)).toBe(true);
+    expect(autorizado(424, env)).toBe(false);
+    expect(autorizado(-100, criarEnv({ TELEGRAM_CHAT_IDS: " 7 ; -100 " }))).toBe(true);
+  });
+});
