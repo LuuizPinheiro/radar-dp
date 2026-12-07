@@ -176,6 +176,15 @@ Chamada do Claude, ajustável pelo builder.
 - Comandos úteis: `/prazos` (próximos vencimentos), `/hoje` (boletim do dia),
   `/ajuda`.
 - Ao detectar CPF ou padrão de dado pessoal na mensagem: recusa e lembra a regra.
+- **Perguntas sobre notícias (decisão do usuário, 06/12/2026):** quando a pergunta for sobre uma
+  notícia ou novidade, a resposta tem que ser confirmada em **fonte oficial**:
+  - o item do boletim (com o link oficial salvo);
+  - o texto da norma no acervo;
+  - quando necessário, a própria página oficial (DOU, gov.br, STF/TST), lida na hora.
+
+  A resposta cita o link oficial usado. Se a notícia não puder ser confirmada numa fonte
+  oficial, o bot diz isso claramente e não completa com conhecimento próprio da IA.
+  Sites não oficiais (blogs, portais de notícias) não servem de confirmação.
 
 ### 6.5 Site (GitHub Pages)
 

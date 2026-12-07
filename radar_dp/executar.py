@@ -97,7 +97,7 @@ def executar(data: date, raiz: Path, config: Config, segredos: Segredos, cliente
         return boletim
 
     if not boletim.enviado_telegram and segredos.telegram_token and segredos.telegram_chat_ids:
-        mensagens = formatar_telegram(boletim)
+        mensagens = formatar_telegram(boletim, site_url=config.site_url)
         for chat_id in segredos.telegram_chat_ids:
             if _id_chat(chat_id) in boletim.telegram_ok:
                 continue
@@ -112,7 +112,7 @@ def executar(data: date, raiz: Path, config: Config, segredos: Segredos, cliente
 
     if not boletim.enviado_email and segredos.gmail_user and segredos.email_destinatarios:
         try:
-            enviar_email(*formatar_email(boletim), segredos, smtp_factory=smtp_factory)
+            enviar_email(*formatar_email(boletim, site_url=config.site_url), segredos, smtp_factory=smtp_factory)
             boletim.enviado_email = True
             salvar(boletim, pasta)
         except Exception as erro:

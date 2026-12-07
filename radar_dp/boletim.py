@@ -53,33 +53,88 @@ def ultimo_salvo(pasta: Path) -> date | None:
     return datas[-1] if datas else None
 
 
+# ---------- agrupamento ----------
+
+NOMES_FONTE = {"DOU": "Diário Oficial da União"}
+ICONES_FONTE = {
+    "DOU": "📰", "eSocial": "💻", "Receita Federal": "🧾", "Ministério do Trabalho e Emprego": "👷",
+    "INSS": "🏥", "Ministério da Previdência Social": "🛡️", "STF": "⚖️",
+}
+
+
+def _nome_fonte(fonte: str) -> str:
+    return NOMES_FONTE.get(fonte, fonte)
+
+
+def _icone(fonte: str) -> str:
+    return ICONES_FONTE.get(fonte, "🏛️")
+
+
+def _agrupar(itens: list[ItemResumido]) -> list[tuple[str, list[tuple[int, ItemResumido]]]]:
+    """Agrupa por fonte (na ordem em que aparecem) e numera os itens na ordem final."""
+    grupos: dict[str, list[ItemResumido]] = {}
+    for ir in itens:
+        grupos.setdefault(ir.item.fonte, []).append(ir)
+    resultado, n = [], 0
+    for fonte, lista in grupos.items():
+        numerados = []
+        for ir in lista:
+            n += 1
+            numerados.append((n, ir))
+        resultado.append((fonte, numerados))
+    return resultado
+
+
+def _contagem(n: int) -> str:
+    return f"{n} novidade" + ("s" if n != 1 else "")
+
+
+def _mostra_orgao(ir: ItemResumido) -> bool:
+    return bool(ir.item.orgao) and ir.item.orgao != ir.item.fonte
+
+
 # ---------- Telegram (HTML) ----------
 
-def _item_telegram(ir: ItemResumido, max_resumo: int = 600) -> str:
+SEPARADOR = "━━━━━━━━━━━━━━━"
+
+
+def _item_telegram(numero: int, ir: ItemResumido, max_resumo: int = 600) -> str:
     i = ir.item
-    linhas = [f'<b><a href="{escape(i.link)}">{escape(i.titulo[:300])}</a></b>', f"<i>{escape(i.orgao[:150])}</i>"]
+    linhas = [f'<b>{numero}. <a href="{escape(i.link)}">{escape(i.titulo[:300])}</a></b>']
+    if _mostra_orgao(ir):
+        linhas.append(f"<i>{escape(i.orgao[:150])}</i>")
     if ir.resumo and max_resumo > 0:
-        linhas.append(escape(ir.resumo[:max_resumo]))
+        linhas.append(f"📝 {escape(ir.resumo[:max_resumo])}")
     if ir.na_pratica and max_resumo > 0:
-        linhas.append(f"Na prática: {escape(ir.na_pratica[:max_resumo // 2])}")
+        linhas.append(f"👉 <b>Na prática:</b> {escape(ir.na_pratica[:max_resumo // 2])}")
     return "\n".join(linhas)
 
 
-def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM) -> list[str]:
-    cabecalho = f"📋 <b>Radar DP — {_br(b.data)}</b>"
-    blocos = []
-    for ir in b.itens:
-        # Nunca cortar HTML no meio: se o bloco não cabe, encolhe o texto antes de escapar.
-        tamanho = 600
-        bloco = _item_telegram(ir, tamanho)
-        while len(bloco) > limite - len(cabecalho) - 2 and tamanho > 0:
-            tamanho //= 2
-            bloco = _item_telegram(ir, tamanho)
-        blocos.append(bloco)
-    blocos = blocos or [SEM_NOVIDADES]
-    final = "\n".join(f"⚠️ {escape(a)}" for a in b.avisos)
-    final = (final + "\n\n" if final else "") + f"<i>{escape(RODAPE)}</i>"
-    blocos.append(final)
+def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM, site_url: str = "") -> list[str]:
+    n = len(b.itens)
+    subtitulo = f"{_contagem(n)} para o DP hoje" if n else SEM_NOVIDADES
+    cabecalho = f"📋 <b>Radar DP</b> · {_br(b.data)}\n<i>{subtitulo}</i>"
+    folga = limite - len(cabecalho) - 2
+
+    blocos: list[str] = []
+    for fonte, numerados in _agrupar(b.itens):
+        titulo_grupo = f"{SEPARADOR}\n{_icone(fonte)} <b>{escape(_nome_fonte(fonte))}</b>"
+        for posicao, (numero, ir) in enumerate(numerados):
+            prefixo = titulo_grupo + "\n\n" if posicao == 0 else ""
+            # Nunca cortar HTML no meio: se o bloco não cabe, encolhe o texto antes de escapar.
+            tamanho = 600
+            bloco = prefixo + _item_telegram(numero, ir, tamanho)
+            while len(bloco) > folga and tamanho > 0:
+                tamanho //= 2
+                bloco = prefixo + _item_telegram(numero, ir, tamanho)
+            blocos.append(bloco)
+
+    final = [SEPARADOR] if blocos else []
+    final += [f"⚠️ {escape(a)}" for a in b.avisos]
+    if site_url:
+        final.append(f'🌐 <a href="{escape(site_url)}">Ver todos os boletins no site</a>')
+    final.append(f"<i>{escape(RODAPE)}</i>")
+    blocos.append("\n".join(final))
 
     partes: list[str] = []
     atual = cabecalho
@@ -96,37 +151,95 @@ def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM) -> list[str]:
 
 # ---------- e-mail ----------
 
-def formatar_email(b: Boletim) -> tuple[str, str, str]:
+VERDE = "#1b5e20"
+
+
+def _item_email(numero: int, ir: ItemResumido) -> str:
+    i = ir.item
+    partes = [
+        '<tr><td style="padding:14px 24px;border-bottom:1px solid #eceff1">',
+        f'<div style="font-size:16px;font-weight:bold;line-height:1.35;color:#1f2933">'
+        f'{numero}. <a href="{escape(i.link)}" style="color:#1f2933;text-decoration:none">{escape(i.titulo)}</a></div>',
+    ]
+    if _mostra_orgao(ir):
+        partes.append(f'<div style="font-size:12px;color:#607d8b;margin-top:3px">{escape(i.orgao)}</div>')
+    if ir.resumo:
+        partes.append(f'<p style="font-size:14px;line-height:1.5;color:#37474f;margin:10px 0 0">{escape(ir.resumo)}</p>')
+    if ir.na_pratica:
+        partes.append(
+            '<div style="background:#e8f5e9;border-left:4px solid #2e7d32;padding:8px 12px;margin-top:10px;'
+            f'font-size:14px;color:#1b3d1f"><b>👉 Na prática:</b> {escape(ir.na_pratica)}</div>'
+        )
+    partes.append(
+        f'<div style="margin-top:12px"><a href="{escape(i.link)}" style="display:inline-block;background:{VERDE};'
+        'color:#ffffff;text-decoration:none;font-size:13px;padding:7px 14px;border-radius:4px">'
+        "Ler na fonte oficial →</a></div></td></tr>"
+    )
+    return "".join(partes)
+
+
+def formatar_email(b: Boletim, site_url: str = "") -> tuple[str, str, str]:
     n = len(b.itens)
-    qtd = "sem novidades" if n == 0 else f"{n} novidade" + ("s" if n > 1 else "")
+    grupos = _agrupar(b.itens)
+    qtd = "sem novidades" if n == 0 else _contagem(n)
     assunto = f"Radar DP — {_br(b.data)} ({qtd})"
+    resumo_topo = (f"{_contagem(n)} em {len(grupos)} fonte" + ("s" if len(grupos) != 1 else "")) if n else SEM_NOVIDADES
 
-    texto_itens, html_itens = [], []
-    for ir in b.itens:
-        i = ir.item
-        t = [i.titulo, i.orgao]
-        h = [f'<h3 style="margin:16px 0 4px"><a href="{escape(i.link)}">{escape(i.titulo)}</a></h3>',
-             f'<div style="color:#555">{escape(i.orgao)}</div>']
-        if ir.resumo:
-            t.append(ir.resumo)
-            h.append(f"<p>{escape(ir.resumo)}</p>")
-        if ir.na_pratica:
-            t.append(f"Na prática: {ir.na_pratica}")
-            h.append(f"<p><b>Na prática:</b> {escape(ir.na_pratica)}</p>")
-        t.append(i.link)
-        texto_itens.append("\n".join(t))
-        html_itens.append("\n".join(h))
+    # texto puro (para clientes sem HTML)
+    linhas = [f"RADAR DP — {_br(b.data)}", resumo_topo, ""]
+    linhas += [f"AVISO: {a}" for a in b.avisos]
+    for fonte, numerados in grupos:
+        linhas += ["", _nome_fonte(fonte).upper(), "-" * len(_nome_fonte(fonte))]
+        for numero, ir in numerados:
+            linhas.append(f"{numero}. {ir.item.titulo}")
+            if _mostra_orgao(ir):
+                linhas.append(f"   {ir.item.orgao}")
+            if ir.resumo:
+                linhas.append(f"   {ir.resumo}")
+            if ir.na_pratica:
+                linhas.append(f"   Na prática: {ir.na_pratica}")
+            linhas += [f"   Fonte oficial: {ir.item.link}", ""]
+    if site_url:
+        linhas.append(f"Todos os boletins: {site_url}")
+    linhas.append(RODAPE)
+    texto = "\n".join(linhas)
 
-    corpo_txt = "\n\n".join(texto_itens) if texto_itens else SEM_NOVIDADES
-    avisos_txt = "\n".join(f"Aviso: {a}" for a in b.avisos)
-    texto = "\n\n".join(p for p in [f"Radar DP — {_br(b.data)}", corpo_txt, avisos_txt, RODAPE] if p)
-
-    corpo_html = "\n".join(html_itens) if html_itens else f"<p>{SEM_NOVIDADES}</p>"
-    avisos_html = "".join(f"<p>⚠️ {escape(a)}</p>" for a in b.avisos)
+    # HTML (tabelas e CSS inline: é o que os clientes de e-mail entendem)
+    corpo = []
+    for a in b.avisos:
+        corpo.append(
+            '<tr><td style="padding:0 24px 12px"><div style="background:#fff4e5;border-left:4px solid #f59e0b;'
+            f'padding:8px 12px;font-size:13px;color:#7a4b00">⚠️ {escape(a)}</div></td></tr>'
+        )
+    if not grupos:
+        corpo.append(f'<tr><td style="padding:16px 24px;font-size:15px;color:#37474f">{SEM_NOVIDADES}</td></tr>')
+    for fonte, numerados in grupos:
+        corpo.append(
+            f'<tr><td style="padding:18px 24px 6px;border-bottom:2px solid {VERDE}">'
+            f'<span style="font-size:18px">{_icone(fonte)}</span>&nbsp;'
+            f'<span style="font-size:17px;font-weight:bold;color:{VERDE}">{escape(_nome_fonte(fonte))}</span></td></tr>'
+        )
+        corpo += [_item_email(numero, ir) for numero, ir in numerados]
+    link_site = (
+        f'<p style="margin:0 0 8px"><a href="{escape(site_url)}" style="color:{VERDE}">Ver todos os boletins no site</a></p>'
+        if site_url else ""
+    )
     html = (
-        '<html><body style="font-family:Arial,sans-serif;max-width:680px">'
-        f"<h2>📋 Radar DP — {_br(b.data)}</h2>{corpo_html}{avisos_html}"
-        f'<hr><p style="color:#777;font-size:12px">{escape(RODAPE)}</p></body></html>'
+        '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"></head>'
+        '<body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;padding:20px 0">'
+        '<tr><td align="center">'
+        '<table role="presentation" width="640" cellpadding="0" cellspacing="0" '
+        'style="max-width:640px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden">'
+        f'<tr><td style="background:{VERDE};padding:20px 24px;color:#ffffff">'
+        f'<div style="font-size:22px;font-weight:bold">📋 Radar DP</div>'
+        f'<div style="font-size:14px;opacity:.9;margin-top:4px">{_br(b.data)} · '
+        "Novidades trabalhistas e previdenciárias para o DP</div></td></tr>"
+        f'<tr><td style="padding:16px 24px 12px;font-size:15px;font-weight:bold;color:#37474f">{resumo_topo}</td></tr>'
+        + "".join(corpo)
+        + '<tr><td style="padding:18px 24px;background:#fafafa;font-size:12px;color:#78909c;line-height:1.5">'
+        f"{link_site}{escape(RODAPE)}<br>Não envie dados pessoais de funcionários para o bot.</td></tr>"
+        "</table></td></tr></table></body></html>"
     )
     return assunto, texto, html
 

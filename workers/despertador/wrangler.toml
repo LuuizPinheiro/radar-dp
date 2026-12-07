@@ -7,5 +7,5 @@ compatibility_date = "2026-12-01"
 crons = ["30 9 * * 1-5"]
 
 [vars]
-GH_REPO = "SEU-USUARIO/radar-dp"
+GH_REPO = "LuuizPinheiro/radar-dp"
 # GH_TOKEN é secreto: npx wrangler secret put GH_TOKEN

@@ -7,8 +7,8 @@ from radar_dp.modelos import Boletim, ItemBruto, ItemResumido
 D = date(2026, 12, 7)
 
 
-def ir(titulo="Portaria X", resumo="Resumo.", pratica="Muda algo.", n=0):
-    item = ItemBruto("DOU", titulo, "MTE", D, f"https://fonte/{n}?a=1&b=2", "texto")
+def ir(titulo="Portaria X", resumo="Resumo.", pratica="Muda algo.", n=0, fonte="DOU", orgao="MTE"):
+    item = ItemBruto(fonte, titulo, orgao, D, f"https://fonte/{n}?a=1&b=2", "texto")
     return ItemResumido(item, resumo, pratica)
 
 
@@ -25,7 +25,7 @@ def test_telegram_escapa_html():
 
 def test_telegram_mostra_resumo_e_na_pratica():
     msg = formatar_telegram(Boletim(D, [ir()], []))[0]
-    assert "Resumo." in msg and "Na prática: Muda algo." in msg
+    assert "Resumo." in msg and "<b>Na prática:</b> Muda algo." in msg
 
 
 def test_telegram_item_sem_resumo_nao_mostra_na_pratica():
@@ -86,3 +86,42 @@ def test_bloco_gigante_nao_quebra_html():
     for p in partes:
         assert p.count("<a ") == p.count("</a>") and p.count("<b>") == p.count("</b>")
         assert not re.search(r"&(?!amp;|lt;|gt;|quot;|#x27;)", p)
+
+
+def boletim_misto():
+    return Boletim(D, [
+        ir("Nova versão do leiaute", n=1, fonte="eSocial", orgao="eSocial"),
+        ir("Portaria sobre ponto", n=2, fonte="DOU", orgao="Ministério do Trabalho e Emprego/Gabinete"),
+        ir("Prazo da DCTFWeb", n=3, fonte="eSocial", orgao="eSocial"),
+    ], [])
+
+
+def test_telegram_agrupa_por_fonte_numera_e_conta():
+    msg = "".join(formatar_telegram(boletim_misto()))
+    assert "3 novidades" in msg
+    assert msg.count("<b>eSocial</b>") == 1 and msg.count("<b>Diário Oficial da União</b>") == 1
+    # os dois itens do eSocial ficam juntos, na ordem em que apareceram
+    assert msg.index("Nova versão do leiaute") < msg.index("Prazo da DCTFWeb") < msg.index("Portaria sobre ponto")
+    assert "1." in msg and "3." in msg
+    assert "Ministério do Trabalho e Emprego/Gabinete" in msg  # órgão do ato do DOU aparece
+
+
+def test_telegram_link_do_site_no_rodape():
+    msg = "".join(formatar_telegram(boletim_misto(), site_url="https://u.github.io/radar-dp/"))
+    assert 'href="https://u.github.io/radar-dp/"' in msg
+
+
+def test_email_agrupa_destaca_e_tem_botao():
+    assunto, texto, html = formatar_email(boletim_misto(), site_url="https://u.github.io/radar-dp/")
+    assert assunto == "Radar DP — 07/12/2026 (3 novidades)"
+    assert "3 novidades em 2 fontes" in html
+    assert html.count(">eSocial<") == 1 and html.count(">Diário Oficial da União<") == 1
+    assert html.count("Ler na fonte oficial") == 3
+    assert "Na prática" in html and "https://u.github.io/radar-dp/" in html
+    assert html.index("Nova versão do leiaute") < html.index("Prazo da DCTFWeb") < html.index("Portaria sobre ponto")
+    assert "ESOCIAL" in texto and "1. Nova versão do leiaute" in texto
+
+
+def test_email_aviso_em_destaque():
+    html = formatar_email(Boletim(D, [], ["Fonte DOU indisponível hoje."]))[2]
+    assert "Fonte DOU indisponível hoje." in html and "#fff4e5" in html.lower()

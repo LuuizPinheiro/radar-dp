@@ -200,3 +200,11 @@ def test_main_silencia_log_de_url_do_httpx(tmp_path):
     Path(tmp_path / "config.yaml").write_text(Path("config.yaml").read_text(encoding="utf-8"), encoding="utf-8")
     main(["--data", "2026-12-05", "--raiz", str(tmp_path)])
     assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+
+
+def test_link_do_site_vai_no_telegram(tmp_path, respx_mock):
+    from dataclasses import replace
+    rota = respx_mock.post(TG).mock(return_value=httpx.Response(200, json={"ok": True}))
+    executar(D, tmp_path, replace(CFG, site_url="https://u.github.io/radar-dp/"), SEG, httpx.Client(),
+             fontes=[FonteEspia()], gerar_fn=ia_ok, smtp_factory=FakeSMTP)
+    assert "https://u.github.io/radar-dp/" in json.loads(rota.calls.last.request.content)["text"]

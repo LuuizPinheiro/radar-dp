@@ -33,6 +33,7 @@ class Config:
     orgaos: list[str]
     fontes: list[FonteConfig]
     provedores: list[ProvedorConfig]
+    site_url: str = ""
 
 
 def carregar_config(caminho: Path) -> Config:
@@ -49,6 +50,7 @@ def carregar_config(caminho: Path) -> Config:
             for f in dados.get("fontes", [])
         ],
         provedores=[ProvedorConfig(p["nome"], p["modelo"]) for p in dados.get("ia", {}).get("provedores", [])],
+        site_url=dados.get("site_url", "") or "",
     )
 
 

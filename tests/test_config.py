@@ -21,3 +21,7 @@ def test_config_exemplo_carrega():
     assert [p.nome for p in c.provedores] == ["gemini", "groq"]
     assert any(f.tipo == "dou" for f in c.fontes)
     assert "eSocial" in c.palavras_chave
+
+
+def test_config_tem_site_url():
+    assert carregar_config(Path("config.yaml")).site_url == "https://luuizpinheiro.github.io/radar-dp/"
