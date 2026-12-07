@@ -1,0 +1,52 @@
+name: Acervo (reindexação semanal)
+
+# Baixa só as normas configuradas do ctresb/leis (sparse checkout), fatia por artigo
+# e recria o índice FTS5 do bot de perguntas no Cloudflare D1.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 0"   # domingo, 06:00 em Brasília
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acervo
+  cancel-in-progress: false
+
+jobs:
+  indexar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -e .
+
+      - name: Baixar só as normas configuradas (sparse checkout)
+        run: |
+          REPO=$(python -c "from radar_dp.config import carregar_config; print(carregar_config(__import__('pathlib').Path('config.yaml')).acervo_repositorio)")
+          git clone --depth 1 --filter=blob:none --no-checkout --sparse "$REPO" leis
+          python -m radar_dp.acervo --caminhos --config config.yaml > caminhos.txt
+          cd leis
+          git sparse-checkout set --no-cone --stdin < ../caminhos.txt
+          git checkout
+          echo "Commit do acervo: $(git rev-parse --short HEAD)"
+
+      - name: Gerar o SQL do índice
+        run: python -m radar_dp.acervo --leis leis --config config.yaml --saida acervo.sql
+
+      - name: Enviar ao Cloudflare D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare não configurado; índice não enviado."
+            exit 0
+          fi
+          npx --yes wrangler@4 d1 execute radar-dp --remote --file acervo.sql --yes

@@ -73,3 +73,22 @@ def test_fatia_sumula():
     assert t.rotulo == "Súmula nº 10"
     assert t.link == "https://www.tst.jus.br/documents/10157/63003/Livro-Internet.pdf"
     assert "PROFESSOR" in t.texto and t.data_texto == "2026-10-15"
+
+
+def test_formatos_alternativos_de_artigo():
+    md = ("---\ntitulo: \"Lei X\"\nfonte: \"https://normas.leg.br/x\"\nbaixado_em: 2026-10-13\n---\n# Lei X\n\n"
+          "**Art**. 1º A gratificação será paga até 20 de dezembro.\n\n"
+          "**Art**. 10 o empregador pagará metade.\n\n"
+          "**Art.5-G.** Texto do cinco-G.\n\n"
+          "**Art. 7º-A** Texto do sete-A.\n")
+    t = _por_rotulo(fatiar_norma(md, "X"))
+    assert set(t) == {"Art. 1º", "Art. 10", "Art. 5º-G", "Art. 7º-A"}  # rótulo normalizado
+    assert t["Art. 1º"].texto == "Art. 1º A gratificação será paga até 20 de dezembro."
+    assert "o empregador" in t["Art. 10"].texto
+
+
+def test_documento_gigante_e_limitado():
+    md = ("---\ntitulo: \"Súmula nº 463 do TST\"\nfonte: \"https://tst\"\n---\n# Súmula nº 463 do TST\n\n"
+          + "\n".join("linha de texto " * 20 for _ in range(200)))
+    trechos = fatiar_documento(md, "TST")
+    assert len(trechos) == 3 and all(len(t.texto) <= 4000 for t in trechos)

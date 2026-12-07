@@ -74,3 +74,11 @@ def test_cli_sem_trechos_sai_com_1(tmp_path):
     cfg.write_text(Path("config.yaml").read_text(encoding="utf-8"), encoding="utf-8")
     assert main(["--leis", str(tmp_path), "--config", str(cfg), "--saida", str(tmp_path / "a.sql")]) == 1
     assert not (tmp_path / "a.sql").exists()
+
+
+def test_cli_caminhos_lista_config(capsys):
+    assert main(["--caminhos", "--config", "config.yaml"]) == 0
+    linhas = capsys.readouterr().out.splitlines()
+    assert linhas[0] == "federal/decretos-lei/1943/del-5452-1943-05-01.md"
+    assert "constituicao.md" in linhas
+    assert "jurisprudencia/tst/sumulas/" in linhas

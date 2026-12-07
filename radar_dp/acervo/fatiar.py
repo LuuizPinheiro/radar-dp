@@ -8,7 +8,8 @@ from datetime import date
 import yaml
 
 MAX_CHARS = 4000
-_ART = re.compile(r"^\*\*Art\.\s*(\d+)(?:\s*[º°o])?(?:-([A-Z]+))?\.?\*\*\s*(.*)$")
+MAX_PARTES_DOCUMENTO = 3  # súmula/OJ gigante = resto do livro colado pelo OCR
+_ART = re.compile(r"^\*\*Art(?:\*\*)?\.\s*(\d+)(?:[º°]|o\b)?(?:-([A-Z]+))?\.?(?:\*\*)?(?:\s+(.*))?$")
 _REVOGADO = re.compile(r"^\*?\((?=[^)]*(?:revogad|vetad))", re.IGNORECASE)
 _URL = re.compile(r"\((https?://[^)\s]+)\)")
 _OBTIDO = re.compile(r"obtido em (\d{4}-\d{2}-\d{2})")
@@ -102,7 +103,7 @@ def fatiar_norma(markdown: str, apelido: str, artigos: tuple[int, int] | None = 
     norma, link, data_texto, corpo = _metadados(markdown)
 
     # Cada artigo: (prefixo do bloco, número, rótulo, linhas)
-    artigos_brutos: list[tuple[str, int, str, list[str]]] = []
+    artigos_brutos: list[tuple[str, int, str, list[str], str]] = []
     prefixo = ""
     vistos: set[str] = set()
     inicio_bloco = 0
@@ -127,17 +128,15 @@ def fatiar_norma(markdown: str, apelido: str, artigos: tuple[int, int] | None = 
                 vistos = set()
             vistos.add(rotulo)
             atual = [linha.replace("**", "").strip()]
-            artigos_brutos.append((prefixo, numero, rotulo, atual))
+            artigos_brutos.append((prefixo, numero, rotulo, atual, (m.group(3) or "").strip()))
             continue
         if atual is not None and linha.strip():
             atual.append(linha.replace("**", "").strip())
 
     trechos: list[Trecho] = []
-    for pref, numero, rotulo, linhas in artigos_brutos:
+    for pref, numero, rotulo, linhas, corpo_artigo in artigos_brutos:
         if artigos is not None and (pref or not artigos[0] <= numero <= artigos[1]):
             continue
-        partes_rotulo = linhas[0].split(" ", 2)  # "Art." "128." "*(Revogado ...)*"
-        corpo_artigo = partes_rotulo[2] if len(partes_rotulo) == 3 else ""
         if len(linhas) == 1 and _REVOGADO.match(corpo_artigo):
             continue
         trechos += _trechos(apelido, norma, pref + rotulo, linhas, link, data_texto, max_chars)
@@ -151,4 +150,4 @@ def fatiar_documento(markdown: str, apelido: str, max_chars: int = MAX_CHARS) ->
     linhas = [ln.strip() for ln in corpo.splitlines() if ln.strip() and not ln.startswith("#")]
     if not linhas:
         return []
-    return _trechos(apelido, norma, rotulo, linhas, link, data_texto, max_chars)
+    return _trechos(apelido, norma, rotulo, linhas, link, data_texto, max_chars)[:MAX_PARTES_DOCUMENTO]
