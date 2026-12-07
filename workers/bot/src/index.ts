@@ -1,4 +1,4 @@
-import { textoAjuda } from "./comandos";
+import { cmdHoje, cmdPrazos, textoAjuda } from "./comandos";
 import { primeiraVez } from "./memoria";
 import { AVISO_DADOS, autorizado, temDadoPessoal } from "./seguranca";
 import { enviar } from "./telegram";
@@ -21,6 +21,12 @@ export async function tratarMensagem(env: Env, chatId: number, texto: string): P
     case "ajuda":
     case "help":
       await enviar(env, chatId, textoAjuda(env.ASSISTENTE));
+      return;
+    case "hoje":
+      await enviar(env, chatId, await cmdHoje(env));
+      return;
+    case "prazos":
+      await enviar(env, chatId, await cmdPrazos(env));
       return;
     default:
       await enviar(env, chatId, textoAjuda(env.ASSISTENTE));
