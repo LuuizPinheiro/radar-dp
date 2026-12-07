@@ -95,3 +95,53 @@ def test_regras_invalidas_nao_derrubam_o_site(tmp_path):
 def test_sem_regras_path_nao_gera_paginas(tmp_path):
     gerar_site(tmp_path / "b", tmp_path / "s")
     assert not (tmp_path / "s" / "prazos.md").exists()
+
+
+# ---------- API JSON para o bot ----------
+import json  # noqa: E402
+
+from radar_dp.modelos import AlertaPrazo  # noqa: E402
+
+
+def test_api_boletins_json(tmp_path):
+    a = AlertaPrazo("FGTS", date(2026, 12, 18), date(2026, 12, 18), 3, "Lei", "https://gov.br/f")
+    b1 = boletim(date(2026, 12, 4))
+    b2 = boletim(date(2026, 12, 7))
+    b2.prazos = [a]
+    b2.avisos = ["Fonte DOU indisponível hoje."]
+    salvar(b1, tmp_path / "b")
+    salvar(b2, tmp_path / "b")
+    gerar_site(tmp_path / "b", tmp_path / "s")
+    dados = json.loads((tmp_path / "s/api/boletins.json").read_text("utf-8"))
+    assert [x["data"] for x in dados["boletins"]] == ["2026-12-07", "2026-12-04"]
+    item = dados["boletins"][0]["itens"][0]
+    assert item == {"titulo": "Portaria de 2026-12-07", "orgao": "MTE", "fonte": "DOU",
+                    "link": "https://fonte/x", "resumo": "r", "na_pratica": "p"}
+    assert dados["boletins"][0]["prazos"][0]["vencimento"] == "2026-12-18"
+    assert dados["boletins"][0]["avisos"] == ["Fonte DOU indisponível hoje."]
+
+
+def test_api_boletins_limita_a_30(tmp_path):
+    from datetime import timedelta
+    for i in range(35):
+        salvar(boletim(date(2026, 10, 1) + timedelta(days=i)), tmp_path / "b")
+    gerar_site(tmp_path / "b", tmp_path / "s")
+    dados = json.loads((tmp_path / "s/api/boletins.json").read_text("utf-8"))
+    assert len(dados["boletins"]) == 30 and dados["boletins"][0]["data"] == "2026-11-04"
+
+
+def test_api_prazos_json_so_validadas(tmp_path):
+    regras = _regras(tmp_path, [_regra(), _regra(id="outra", obrigacao="Outra", validado=False)])
+    gerar_site(tmp_path / "b", tmp_path / "s", regras_path=regras, cal=Calendario(), hoje=date(2026, 12, 7))
+    dados = json.loads((tmp_path / "s/api/prazos.json").read_text("utf-8"))
+    assert dados["gerado_em"] == "2026-12-07" and dados["em_revisao"] == 1
+    assert dados["proximos"][0] == {"data": "2026-12-18", "obrigacao": "FGTS", "base_legal": "Lei 8.036/1990",
+                                    "link": "https://gov.br/fgts"}
+    assert all(p["obrigacao"] == "FGTS" for p in dados["proximos"])
+    assert [p["data"] for p in dados["proximos"]] == ["2026-12-18", "2027-01-20"]   # só 60 dias
+
+
+def test_api_sem_regras_nao_gera_prazos_json(tmp_path):
+    gerar_site(tmp_path / "b", tmp_path / "s")
+    assert not (tmp_path / "s/api/prazos.json").exists()
+    assert (tmp_path / "s/api/boletins.json").exists()

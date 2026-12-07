@@ -1,8 +1,9 @@
 """Gera as páginas Markdown do site (MkDocs) a partir dos boletins salvos e das regras de prazos."""
 from __future__ import annotations
 
+import json
 import logging
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from radar_dp.boletim import _datas_salvas, _md_escape, carregar, formatar_markdown
@@ -13,6 +14,8 @@ from radar_dp.prazos.regras import Regra, carregar_regras
 log = logging.getLogger("radar_dp")
 
 MESES_CALENDARIO = 6
+BOLETINS_API = 30   # boletins no api/boletins.json
+DIAS_API_PRAZOS = 60
 AJUSTES = {
     "antecipa": "em dia não útil, antecipa para o dia útil anterior",
     "prorroga": "em dia não útil, prorroga para o próximo dia útil",
@@ -42,8 +45,49 @@ def gerar_site(pasta_boletins: Path, pasta_site: Path, regras_path: Path | None 
         inicio = "# Radar DP\n\nAinda não há boletins publicados.\n"
     (pasta_site / "index.md").write_text(inicio, encoding="utf-8")
 
+    hoje = hoje or date.today()
+    _gerar_api_boletins(pasta_boletins, pasta_site, datas, hoje)
     if regras_path is not None:
-        _gerar_prazos(Path(regras_path), pasta_site, cal or Calendario(), hoje or date.today())
+        _gerar_prazos(Path(regras_path), pasta_site, cal or Calendario(), hoje)
+
+
+# ---------- API (JSON estático lido pelo bot do Telegram) ----------
+
+def _gravar_json(caminho: Path, dados: dict) -> None:
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    caminho.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def _gerar_api_boletins(pasta_boletins: Path, pasta_site: Path, datas: list[date], hoje: date) -> None:
+    boletins = []
+    for d in list(reversed(datas))[:BOLETINS_API]:
+        b = carregar(d, pasta_boletins)
+        boletins.append({
+            "data": d.isoformat(),
+            "itens": [{"titulo": ir.item.titulo, "orgao": ir.item.orgao, "fonte": ir.item.fonte,
+                       "link": ir.item.link, "resumo": ir.resumo, "na_pratica": ir.na_pratica}
+                      for ir in b.itens],
+            "avisos": list(b.avisos),
+            "prazos": [a.to_dict() for a in b.prazos],
+        })
+    _gravar_json(pasta_site / "api" / "boletins.json", {"gerado_em": hoje.isoformat(), "boletins": boletins})
+
+
+def _gerar_api_prazos(regras: list[Regra], pasta_site: Path, cal: Calendario, hoje: date) -> None:
+    limite = hoje + timedelta(days=DIAS_API_PRAZOS)
+    proximos = []
+    for r in regras:
+        if r.validado:
+            for d in proximos_vencimentos(r, hoje, 5, cal):
+                if d <= limite:
+                    proximos.append({"data": d.isoformat(), "obrigacao": r.obrigacao,
+                                     "base_legal": r.base_legal, "link": r.link})
+    proximos.sort(key=lambda p: (p["data"], p["obrigacao"]))
+    _gravar_json(pasta_site / "api" / "prazos.json", {
+        "gerado_em": hoje.isoformat(),
+        "proximos": proximos,
+        "em_revisao": sum(1 for r in regras if not r.validado),
+    })
 
 
 # ---------- prazos ----------
@@ -60,6 +104,7 @@ def _gerar_prazos(regras_path: Path, pasta_site: Path, cal: Calendario, hoje: da
         try:
             regras = carregar_regras(regras_path)
             cal_md, rev_md = _calendario_md(regras, cal, hoje), _revisao_md(regras, cal, hoje)
+            _gerar_api_prazos(regras, pasta_site, cal, hoje)
         except Exception as erro:
             log.error("Falha ao gerar as páginas de prazos: %s", erro)
             msg = "Calendário de prazos indisponível no momento (erro nas regras; veja o log do workflow)."
