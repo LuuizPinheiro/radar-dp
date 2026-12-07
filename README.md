@@ -92,6 +92,80 @@ Cada uma tem base legal e link oficial. Prazos de processos e reclamatórias fic
 - **Datas que mudam todo semestre** (ex.: Relatório de Transparência Salarial): cadastre em
   `parametros.datas` quando o MTE publicar.
 
+## Bot de perguntas (Cloudflare)
+
+A Claudinha do RH responde no Telegram perguntas de DP com base em leis e súmulas, citando o
+artigo e o link da fonte. Também tem os comandos `/hoje` (boletim) e `/prazos` (vencimentos).
+O bot roda num Worker gratuito da Cloudflare (`workers/bot`), e o acervo de leis fica num banco
+D1, atualizado todo domingo pelo workflow **Acervo**.
+
+1. Instale as dependências e entre na Cloudflare:
+
+   ```powershell
+   cd workersbot
+   npm install
+   npx wrangler login
+   ```
+
+   Se o npm avisar sobre scripts de instalação bloqueados, rode `npm approve-scripts` e aprove o `wrangler`.
+
+2. Crie o banco e cole o `database_id` que aparecer no campo `database_id` do `wrangler.toml`:
+
+   ```powershell
+   npx wrangler d1 create radar-dp
+   ```
+
+3. Crie as tabelas do bot:
+
+   ```powershell
+   npx wrangler d1 execute radar-dp --remote --file schema.sql
+   ```
+
+4. Cadastre os 5 segredos. Cada comando pede o valor, que não fica no código nem no histórico:
+
+   | Segredo | O que é | Onde conseguir |
+   |---|---|---|
+   | `TELEGRAM_TOKEN` | token do bot | @BotFather (o mesmo do boletim serve) |
+   | `TELEGRAM_CHAT_IDS` | quem pode usar o bot, separados por vírgula | o mesmo valor do secret do GitHub |
+   | `WEBHOOK_SECRET` | texto aleatório que prova que a chamada veio do Telegram | invente um (só letras, números, `_` e `-`) |
+   | `GEMINI_API_KEY` | IA principal | [Google AI Studio](https://aistudio.google.com/apikey) |
+   | `GROQ_API_KEY` | IA reserva | [console.groq.com](https://console.groq.com/keys) |
+
+   ```powershell
+   npx wrangler secret put TELEGRAM_TOKEN
+   ```
+
+   Repita o comando para cada um dos outros quatro segredos.
+
+5. Publique o Worker e anote o endereço `https://radar-dp-bot.<subdominio>.workers.dev`:
+
+   ```powershell
+   npx wrangler deploy
+   ```
+
+6. Carregue o acervo:
+   - Na Cloudflare, crie um API token pelo modelo **Edit Cloudflare Workers** e adicione a permissão **D1: Edit**.
+   - No GitHub, cadastre os secrets `CLOUDFLARE_API_TOKEN` (o token) e `CLOUDFLARE_ACCOUNT_ID` (aparece no painel da Cloudflare, em **Workers & Pages**).
+   - Em **Actions**, rode o workflow **Acervo** manualmente.
+
+7. Ligue o Telegram ao Worker. As variáveis de ambiente evitam que o token fique no histórico do PowerShell:
+
+   ```powershell
+   $env:TG = Read-Host "Token do bot"
+   $env:WH = Read-Host "WEBHOOK_SECRET"
+   Invoke-RestMethod "https://api.telegram.org/bot$env:TG/setWebhook" -Method Post -Body @{url="https://radar-dp-bot.<subdominio>.workers.dev/telegram"; secret_token=$env:WH}
+   ```
+
+   A resposta deve ter `ok: True`. Mande `/ajuda` para o bot e teste.
+
+**Como o bot responde:**
+- Ele só usa os trechos de lei encontrados no acervo. O link e a data do texto vêm do acervo, nunca da IA.
+- Se não houver base, ele diz isso, em vez de inventar.
+- Perguntas sobre notícias só são confirmadas com fonte oficial (gov.br, in.gov.br, planalto.gov.br, normas.leg.br, stf.jus.br ou tst.jus.br).
+- Mensagens com CPF ou PIS são recusadas.
+- Só os chats autorizados recebem resposta.
+- A conversa guarda apenas as 3 últimas trocas, identificadas por um hash do chat.
+
 ## Desenvolvimento
 
 ```bash
@@ -110,6 +184,8 @@ Estrutura principal:
 - `radar_dp/boletim.py`: formatação;
 - `radar_dp/envio.py`: Telegram e e-mail;
 - `radar_dp/prazos/`: calendário de prazos (dias úteis, regras e alertas);
+- `radar_dp/acervo/`: fatia as leis do acervo e gera o SQL do D1;
+- `workers/bot/`: bot de perguntas (testes: `cd workers/bot; npm test`);
 - `radar_dp/executar.py`: orquestração;
 - `data/boletins/`: histórico em JSON;
 - `site_src/`: páginas do site.
@@ -120,16 +196,15 @@ Estrutura principal:
   Enquanto isso, o boletim mostra "Fonte DOU indisponível hoje" e segue com as outras fontes.
 - **TST:** sem feed público. Por enquanto, súmulas e precedentes só chegam quando aparecem no
   DOU ou nas notícias do STF.
+- **Acervo do bot:** ainda faltam o Decreto 3.048/1999 (Regulamento da Previdência), a
+  Portaria MTP 671/2021 e a IN RFB 2.237/2024, porque não estão no ctresb/leis. Sobre esses
+  temas, o bot responde que não encontrou base.
+- O texto do acervo pode estar atrasado em relação ao Planalto. A data do texto aparece em cada citação.
 - Os portais gov.br não têm RSS. Se mudarem o layout, a fonte vira um aviso no boletim até
   alguém ajustar `radar_dp/fontes/govbr.py`.
 
-## Próximos passos
-
-- Bot de perguntas no Telegram com respostas que citam a lei, usando o acervo
-  [ctresb/leis](https://github.com/ctresb/leis).
-
 ## Créditos e licença
 
-- Acervo de legislação planejado para o bot de perguntas: [ctresb/leis](https://github.com/ctresb/leis)
+- Acervo de legislação do bot de perguntas: [ctresb/leis](https://github.com/ctresb/leis)
   (MIT), de João Davi.
 - Licença: [MIT](LICENSE).

@@ -15,6 +15,23 @@ e jurisprudência trabalhista.
 
 O título e o link de cada item vêm sempre da fonte oficial, e não da IA.
 
+## Bot de perguntas
+
+No Telegram, a Claudinha do RH responde dúvidas de Departamento Pessoal:
+
+- **O que ela responde:** regras da CLT, da Constituição, das leis de FGTS, INSS, eSocial e
+  afins, e das súmulas e OJs do TST. Cada resposta cita o artigo e tem o link da fonte e a
+  data do texto usado.
+- **Notícias:** ela só confirma uma novidade se encontrar o item no boletim com link de site
+  oficial (gov.br, Diário Oficial, Planalto, STF ou TST). Se não encontrar, diz que não
+  conseguiu confirmar.
+- **O que ela não responde:** casos que dependem de convenção coletiva, de regulamento
+  interno ou de interpretação jurídica. Também não responde assuntos fora do acervo. Nesses
+  casos, ela avisa que não encontrou base, em vez de inventar.
+- **Comandos:** `/hoje` (boletim do dia) e `/prazos` (próximos vencimentos).
+- **Dados pessoais:** mensagens com CPF ou PIS são recusadas. O bot guarda só as 3 últimas
+  perguntas e respostas da conversa, para entender perguntas de continuação.
+
 ## Avisos importantes
 
 - **Informativo, não substitui a publicação oficial nem orientação jurídica.** Confira sempre
