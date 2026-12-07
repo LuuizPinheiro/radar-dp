@@ -102,7 +102,7 @@ D1, atualizado todo domingo pelo workflow **Acervo**.
 1. Instale as dependências e entre na Cloudflare:
 
    ```powershell
-   cd workersbot
+   cd workers\bot
    npm install
    npx wrangler login
    ```
