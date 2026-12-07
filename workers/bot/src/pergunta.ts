@@ -1,0 +1,134 @@
+// Perguntas livres: planeja a busca, junta fontes numeradas e pede à IA uma resposta só com elas.
+import { buscar, semAcento } from "./busca";
+import { buscarJson, hojeSaoPaulo, type BoletinsApi } from "./comandos";
+import { ErroIA, gerarIA } from "./ia";
+import { guardarTroca, ultimasTrocas, type Troca } from "./memoria";
+import { casarNoticias, dominioOficial, lerPaginaOficial } from "./noticias";
+import { hashChat } from "./seguranca";
+import { digitando, esc } from "./telegram";
+import { RODAPE, type Env } from "./tipos";
+
+export type Tipo = "lei" | "noticia";
+export type Fonte = { n: number; titulo: string; link: string; data?: string; texto: string; noticia?: boolean };
+export type RespostaIA = { resposta: string; citacoes: number[]; sem_base: boolean };
+
+export const AVISO_IA =
+  "😕 A IA está indisponível agora. Tente de novo em alguns minutos. Enquanto isso, /hoje e /prazos funcionam.";
+const SEM_BASE_LEI =
+  'Não encontrei base nas normas indexadas para responder com segurança.\nConfira em: <a href="https://www.planalto.gov.br/">Planalto</a> ou na fonte oficial do assunto.';
+const SEM_BASE_NOTICIA = "Não consegui confirmar essa notícia em fonte oficial.";
+const MAX_TEXTO_FONTE = 3000;
+
+function lerJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ""));
+  } catch {
+    return null;
+  }
+}
+
+function historicoTexto(historico: Troca[]): string {
+  if (!historico.length) return "(sem conversa anterior)";
+  return historico.map((t) => `Pergunta: ${t.pergunta}\nResposta: ${t.resposta}`).join("\n---\n");
+}
+
+export async function planejar(env: Env, pergunta: string, historico: Troca[]): Promise<{ tipo: Tipo; termos: string[] }> {
+  const prompt = [
+    "PLANEJAR. Você ajuda a buscar em leis trabalhistas brasileiras (CLT, Constituição, leis do FGTS, INSS, eSocial, súmulas do TST).",
+    'Classifique a pergunta: "lei" (dúvida sobre regra, direito, cálculo) ou "noticia" (novidade, mudança recente, "é verdade que...").',
+    "Extraia até 8 termos de busca, incluindo sinônimos técnicos (ex.: férias → \"férias\", \"período aquisitivo\").",
+    'Responda só JSON: {"tipo": "lei" | "noticia", "termos": ["..."]}',
+    "",
+    `Conversa anterior:\n${historicoTexto(historico)}`,
+    "",
+    `Pergunta: ${pergunta}`,
+  ].join("\n");
+  const dados = lerJson(await gerarIA(env, prompt, true)) as { tipo?: unknown; termos?: unknown } | null;
+  const termos = Array.isArray(dados?.termos) ? dados.termos.filter((t): t is string => typeof t === "string").slice(0, 8) : [];
+  if (dados && (dados.tipo === "lei" || dados.tipo === "noticia") && termos.length) {
+    return { tipo: dados.tipo, termos };
+  }
+  return { tipo: "lei", termos: pergunta.split(/[^\p{L}\p{N}]+/u).filter((p) => p.length > 3) };
+}
+
+function lerResposta(texto: string): RespostaIA {
+  const d = lerJson(texto) as Partial<RespostaIA> | null;
+  return {
+    resposta: typeof d?.resposta === "string" ? d.resposta : "",
+    citacoes: Array.isArray(d?.citacoes) ? d.citacoes.filter((n): n is number => Number.isInteger(n)) : [],
+    sem_base: d?.sem_base === true || typeof d?.resposta !== "string",
+  };
+}
+
+/** Monta o HTML final. Links e datas vêm só das fontes; URLs escritas pela IA são removidas. */
+export function renderizar(resp: RespostaIA, fontes: Fonte[], tipo: Tipo): string {
+  const citadas = fontes.filter((f) => resp.citacoes.includes(f.n));
+  const texto = resp.resposta.replace(/https?:\/\/\S+/g, "").replace(/[ \t]{2,}/g, " ").trim();
+  if (resp.sem_base || !citadas.length || !texto) {
+    return `${tipo === "noticia" ? SEM_BASE_NOTICIA : SEM_BASE_LEI}\n\n<i>${RODAPE}</i>`;
+  }
+  const linhas = [esc(texto), "", "📚 <b>Fontes</b>"];
+  for (const f of citadas) {
+    const data = f.data ? ` (${f.noticia ? "boletim de" : "texto de"} ${esc(f.data)})` : "";
+    linhas.push(`[${f.n}] <a href="${esc(f.link)}">${esc(f.titulo)}</a>${data}`);
+  }
+  linhas.push("", `<i>${RODAPE}</i>`);
+  return linhas.join("\n");
+}
+
+const semHtml = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+export async function responderPergunta(env: Env, chatId: number, pergunta: string): Promise<string> {
+  await digitando(env, chatId);
+  const chat = await hashChat(chatId);
+  try {
+    const historico = await ultimasTrocas(env.DB, chat);
+    const plano = await planejar(env, pergunta, historico);
+
+    const fontes: Fonte[] = [];
+    if (plano.tipo === "noticia") {
+      const dados = await buscarJson<BoletinsApi>(env, "api/boletins.json");
+      const itens = casarNoticias(dados?.boletins ?? [], plano.termos, hojeSaoPaulo()).filter((i) => dominioOficial(i.link));
+      for (const [i, item] of itens.entries()) {
+        const pagina = i === 0 ? await lerPaginaOficial(item.link) : "";
+        fontes.push({
+          n: fontes.length + 1, titulo: item.titulo, link: item.link, data: item.data, noticia: true,
+          texto: [item.resumo, pagina && `Página oficial: ${pagina}`].filter(Boolean).join("\n"),
+        });
+      }
+    }
+    for (const t of await buscar(env.DB, plano.termos, pergunta, 8)) {
+      fontes.push({ n: fontes.length + 1, titulo: `${t.apelido} — ${t.rotulo}`, link: t.link, data: t.data_texto, texto: t.texto });
+    }
+
+    let resp: RespostaIA = { resposta: "", citacoes: [], sem_base: true };
+    const temNoticiaOficial = plano.tipo !== "noticia" || fontes.some((f) => f.noticia);
+    if (fontes.length && temNoticiaOficial) {
+      const prompt = [
+        `RESPONDER. Você é a ${env.ASSISTENTE}, assistente de Departamento Pessoal de uma cooperativa de crédito no Paraná.`,
+        "Regras:",
+        "- Use SOMENTE as fontes numeradas abaixo. Não use conhecimento próprio.",
+        "- Cite as fontes no texto como [n]. Não escreva links nem URLs.",
+        "- Responda em português, de forma direta e prática, em até 6 frases.",
+        "- Se as fontes não sustentam a resposta, use sem_base: true.",
+        plano.tipo === "noticia" ? "- Notícia: só confirme o que estiver na fonte oficial; se não estiver, sem_base: true." : "",
+        'Responda só JSON: {"resposta": "...", "citacoes": [1, 2], "sem_base": false}',
+        "",
+        `Conversa anterior:\n${historicoTexto(historico)}`,
+        "",
+        "Fontes:",
+        ...fontes.map((f) => `[${f.n}] ${f.titulo}${f.data ? ` (${f.data})` : ""}\n${f.texto.slice(0, MAX_TEXTO_FONTE)}`),
+        "",
+        `Pergunta: ${pergunta}`,
+      ].filter((l) => l !== "").join("\n");
+      resp = lerResposta(await gerarIA(env, prompt, true));
+    }
+
+    const html = renderizar(resp, fontes, plano.tipo);
+    await guardarTroca(env.DB, chat, pergunta, semHtml(html));
+    return html;
+  } catch (erro) {
+    if (erro instanceof ErroIA) return AVISO_IA;
+    throw erro;
+  }
+}

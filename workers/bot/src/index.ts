@@ -1,5 +1,6 @@
 import { cmdHoje, cmdPrazos, textoAjuda } from "./comandos";
 import { primeiraVez } from "./memoria";
+import { responderPergunta } from "./pergunta";
 import { AVISO_DADOS, autorizado, temDadoPessoal } from "./seguranca";
 import { enviar } from "./telegram";
 import type { Env } from "./tipos";
@@ -29,7 +30,11 @@ export async function tratarMensagem(env: Env, chatId: number, texto: string): P
       await enviar(env, chatId, await cmdPrazos(env));
       return;
     default:
-      await enviar(env, chatId, textoAjuda(env.ASSISTENTE));
+      if (texto.trim().startsWith("/")) {
+        await enviar(env, chatId, textoAjuda(env.ASSISTENTE));
+        return;
+      }
+      await enviar(env, chatId, await responderPergunta(env, chatId, texto.trim()));
   }
 }
 
