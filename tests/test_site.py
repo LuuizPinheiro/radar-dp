@@ -29,3 +29,69 @@ def test_nao_mexe_no_sobre(tmp_path):
     gerar_site(tmp_path / "b", tmp_path / "s")
     assert (tmp_path / "s/sobre.md").read_text("utf-8") == "meu texto"
     assert "Ainda não há boletins" in (tmp_path / "s/index.md").read_text("utf-8")
+
+
+# ---------- prazos ----------
+import yaml  # noqa: E402
+
+from radar_dp.prazos.calendario import Calendario  # noqa: E402
+
+
+def _regras(tmp_path, regras):
+    caminho = tmp_path / "prazos.yaml"
+    caminho.write_text(yaml.safe_dump(regras, allow_unicode=True), encoding="utf-8")
+    return caminho
+
+
+def _regra(**k):
+    base = {"id": "fgts", "obrigacao": "FGTS", "esfera": "governo", "tipo": "mensal_dia",
+            "parametros": {"dia": 20}, "ajuste": "antecipa", "base_legal": "Lei 8.036/1990",
+            "link": "https://gov.br/fgts", "validado": True}
+    return base | k
+
+
+def _gerar(tmp_path, regras_path):
+    gerar_site(tmp_path / "b", tmp_path / "s", regras_path=regras_path, cal=Calendario(), hoje=date(2026, 12, 7))
+    s = tmp_path / "s"
+    return (s / "prazos.md").read_text("utf-8"), (s / "prazos-em-revisao.md").read_text("utf-8")
+
+
+def test_site_gera_paginas_de_prazos(tmp_path):
+    regras = _regras(tmp_path, [
+        _regra(),
+        _regra(id="outra", obrigacao="Outra", esfera="empregador", validado=False,
+               observacao="Conferir a regra."),
+        _regra(id="ferias", obrigacao="Férias", esfera="empregador", tipo="informativo", parametros={}),
+        _regra(id="rts", obrigacao="RTS", tipo="datas", parametros={"datas": []}, validado=False),
+    ])
+    cal_md, rev_md = _gerar(tmp_path, regras)
+    assert "18/12/2026" in cal_md and "20/01/2027" in cal_md and "Outra" not in cal_md
+    assert "(https://gov.br/fgts)" in cal_md
+    assert "Outra" in rev_md and "🕵️ a validar" in rev_md and "✅ validada" in rev_md
+    assert rev_md.index("Governo") < rev_md.index("Empregador")
+    assert "Conferir a regra." in rev_md and "sem data calculada" in rev_md
+    assert "datas ainda não publicadas" in rev_md
+    assert "Dia 20 de cada mês" in rev_md and "antecipa" in rev_md
+    assert rev_md.count("](https://") >= 4
+    assert "Só as validadas geram alerta" in rev_md
+
+
+def test_sem_validadas_mostra_convite_para_revisao(tmp_path):
+    cal_md, _ = _gerar(tmp_path, _regras(tmp_path, [_regra(validado=False)]))
+    assert "Nenhum prazo validado ainda" in cal_md and "prazos-em-revisao.md" in cal_md
+
+
+def test_arquivo_de_regras_ausente_gera_paginas_explicando(tmp_path):
+    cal_md, rev_md = _gerar(tmp_path, tmp_path / "nao-existe.yaml")
+    assert "não configurado" in cal_md and "não configurado" in rev_md
+
+
+def test_regras_invalidas_nao_derrubam_o_site(tmp_path):
+    cal_md, rev_md = _gerar(tmp_path, _regras(tmp_path, [_regra(tipo="semanal")]))
+    assert "indisponível" in cal_md and "indisponível" in rev_md
+    assert (tmp_path / "s" / "index.md").exists()
+
+
+def test_sem_regras_path_nao_gera_paginas(tmp_path):
+    gerar_site(tmp_path / "b", tmp_path / "s")
+    assert not (tmp_path / "s" / "prazos.md").exists()

@@ -278,3 +278,13 @@ def test_sem_arquivo_de_prazos_sem_aviso(tmp_path):
     from radar_dp.executar import AVISO_PRAZOS
     b = rodar(tmp_path, enviar=False)
     assert b.prazos == [] and AVISO_PRAZOS not in b.avisos
+
+
+def test_main_gera_paginas_de_prazos(tmp_path):
+    Path(tmp_path / "config.yaml").write_text(Path("config.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "prazos.yaml").write_text(Path("data/prazos.yaml").read_text(encoding="utf-8"),
+                                                   encoding="utf-8")
+    assert main(["--data", "2026-12-05", "--raiz", str(tmp_path)]) == 0
+    revisao = (tmp_path / "site_src/prazos-em-revisao.md").read_text(encoding="utf-8")
+    assert "FGTS Digital" in revisao and "18/12/2026" in revisao

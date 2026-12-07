@@ -12,6 +12,8 @@ markdown_extensions:
 nav:
   - Início: index.md
   - Arquivo: arquivo.md
+  - Prazos: prazos.md
+  - Prazos em revisão: prazos-em-revisao.md
   - Sobre: sobre.md
 not_in_nav: |
   /boletins/*

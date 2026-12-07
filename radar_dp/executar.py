@@ -165,7 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     segredos = Segredos.do_ambiente()
     with httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=True) as cliente:
         boletim = executar(args.data, args.raiz, config, segredos, cliente, enviar=not args.sem_envio)
-    gerar_site(args.raiz / "data" / "boletins", args.raiz / "site_src")
+    gerar_site(args.raiz / "data" / "boletins", args.raiz / "site_src",
+               regras_path=args.raiz / "data" / "prazos.yaml",
+               cal=Calendario(config.uf, config.feriados_locais), hoje=args.data)
     if boletim is not None and not args.sem_envio and _canal_pendente(boletim, segredos):
         log.error("Algum canal configurado não recebeu o boletim")
         return 1

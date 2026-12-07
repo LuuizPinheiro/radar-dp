@@ -1,12 +1,28 @@
-"""Gera as páginas Markdown do site (MkDocs) a partir dos boletins salvos."""
+"""Gera as páginas Markdown do site (MkDocs) a partir dos boletins salvos e das regras de prazos."""
 from __future__ import annotations
 
+import logging
+from datetime import date
 from pathlib import Path
 
-from radar_dp.boletim import _datas_salvas, carregar, formatar_markdown
+from radar_dp.boletim import _datas_salvas, _md_escape, carregar, formatar_markdown
+from radar_dp.prazos.calculo import proximos_vencimentos
+from radar_dp.prazos.calendario import Calendario
+from radar_dp.prazos.regras import Regra, carregar_regras
+
+log = logging.getLogger("radar_dp")
+
+MESES_CALENDARIO = 6
+AJUSTES = {
+    "antecipa": "em dia não útil, antecipa para o dia útil anterior",
+    "prorroga": "em dia não útil, prorroga para o próximo dia útil",
+    "nenhum": "",
+}
+ESFERAS = [("governo", "Governo"), ("empregador", "Empregador")]
 
 
-def gerar_site(pasta_boletins: Path, pasta_site: Path) -> None:
+def gerar_site(pasta_boletins: Path, pasta_site: Path, regras_path: Path | None = None,
+               cal: Calendario | None = None, hoje: date | None = None) -> None:
     pasta_site = Path(pasta_site)
     (pasta_site / "boletins").mkdir(parents=True, exist_ok=True)
     datas = _datas_salvas(pasta_boletins)
@@ -25,3 +41,107 @@ def gerar_site(pasta_boletins: Path, pasta_site: Path) -> None:
     else:
         inicio = "# Radar DP\n\nAinda não há boletins publicados.\n"
     (pasta_site / "index.md").write_text(inicio, encoding="utf-8")
+
+    if regras_path is not None:
+        _gerar_prazos(Path(regras_path), pasta_site, cal or Calendario(), hoje or date.today())
+
+
+# ---------- prazos ----------
+
+TITULO_CAL = "# Calendário de prazos"
+TITULO_REV = "# Prazos em revisão"
+
+
+def _gerar_prazos(regras_path: Path, pasta_site: Path, cal: Calendario, hoje: date) -> None:
+    if not regras_path.exists():
+        msg = "Calendário de prazos ainda não configurado (falta o arquivo `data/prazos.yaml`)."
+        cal_md, rev_md = f"{TITULO_CAL}\n\n{msg}\n", f"{TITULO_REV}\n\n{msg}\n"
+    else:
+        try:
+            regras = carregar_regras(regras_path)
+            cal_md, rev_md = _calendario_md(regras, cal, hoje), _revisao_md(regras, cal, hoje)
+        except Exception as erro:
+            log.error("Falha ao gerar as páginas de prazos: %s", erro)
+            msg = "Calendário de prazos indisponível no momento (erro nas regras; veja o log do workflow)."
+            cal_md, rev_md = f"{TITULO_CAL}\n\n{msg}\n", f"{TITULO_REV}\n\n{msg}\n"
+    (pasta_site / "prazos.md").write_text(cal_md, encoding="utf-8")
+    (pasta_site / "prazos-em-revisao.md").write_text(rev_md, encoding="utf-8")
+
+
+def _br(d: date) -> str:
+    return d.strftime("%d/%m/%Y")
+
+
+def _limite(hoje: date) -> date:
+    mes = hoje.month + MESES_CALENDARIO
+    ano = hoje.year + (mes - 1) // 12
+    return date(ano, (mes - 1) % 12 + 1, 1)
+
+
+def _calendario_md(regras: list[Regra], cal: Calendario, hoje: date) -> str:
+    linhas = [TITULO_CAL, "",
+              f"Vencimentos dos próximos {MESES_CALENDARIO} meses, só das regras já validadas. "
+              "Informativo, confira sempre a fonte oficial.", ""]
+    limite = _limite(hoje)
+    eventos: list[tuple[date, Regra]] = []
+    for r in regras:
+        if r.validado:
+            eventos += [(d, r) for d in proximos_vencimentos(r, hoje, 12, cal) if d < limite]
+    if not eventos:
+        linhas += ["Nenhum prazo validado ainda. Veja [Prazos em revisão](prazos-em-revisao.md).", ""]
+        return "\n".join(linhas)
+    linhas += ["| Data | Obrigação | Base legal |", "|---|---|---|"]
+    for d, r in sorted(eventos, key=lambda e: (e[0], e[1].obrigacao)):
+        linhas.append(f"| {_br(d)} | {_md_escape(r.obrigacao)} | [{_md_escape(r.base_legal)}]({r.link}) |")
+    linhas.append("")
+    return "\n".join(linhas)
+
+
+def _descricao(r: Regra) -> str:
+    p = r.parametros
+    if r.tipo == "mensal_dia":
+        base = f"Dia {p['dia']} de cada mês"
+    elif r.tipo == "mensal_n_dia_util":
+        sabado = " (sábado conta como dia útil)" if r.dias_uteis == "salario" else ""
+        base = f"{p['n']}º dia útil de cada mês{sabado}"
+    elif r.tipo == "mensal_ultimo_dia_util":
+        base = "Último dia útil de cada mês"
+    elif r.tipo == "anual":
+        base = f"Todo ano em {p['dia']:02d}/{p['mes']:02d}"
+    elif r.tipo == "datas":
+        base = "Datas publicadas em ato oficial"
+    else:
+        return "Regra de referência (depende de cada caso)"
+    ajuste = AJUSTES.get(r.ajuste, "")
+    return f"{base}; {ajuste}" if ajuste else base
+
+
+def _revisao_md(regras: list[Regra], cal: Calendario, hoje: date) -> str:
+    linhas = [TITULO_REV, "",
+              "!!! info \"Como usar esta página\"",
+              "    Confira cada regra na fonte oficial. Só as validadas geram alerta.", ""]
+    for esfera, titulo in ESFERAS:
+        do_grupo = [r for r in regras if r.esfera == esfera]
+        if not do_grupo:
+            continue
+        linhas += [f"## {titulo}", ""]
+        for r in do_grupo:
+            status = "✅ validada" if r.validado else "🕵️ a validar"
+            linhas += [f"### {_md_escape(r.obrigacao)}", "",
+                       f"- **Situação:** {status}",
+                       f"- **Regra:** {_descricao(r)}",
+                       f"- **Base legal:** [{_md_escape(r.base_legal)}]({r.link})"]
+            if r.observacao:
+                linhas.append(f"- **Observação:** {_md_escape(r.observacao)}")
+            if r.tipo == "informativo":
+                proximos = "sem data calculada"
+            else:
+                datas = proximos_vencimentos(r, hoje, 3, cal)
+                if datas:
+                    proximos = ", ".join(_br(d) for d in datas)
+                elif r.tipo == "datas":
+                    proximos = "datas ainda não publicadas"
+                else:
+                    proximos = "nenhum nos próximos meses"
+            linhas += [f"- **Próximos vencimentos:** {proximos}", ""]
+    return "\n".join(linhas)

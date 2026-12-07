@@ -77,6 +77,21 @@ e todas as novidades de segunda a domingo.
    O cron do próprio GitHub (07:15) continua como reserva, e o Radar DP nunca envia o mesmo
    boletim duas vezes.
 
+## Calendário de prazos
+
+As regras ficam em [`data/prazos.yaml`](data/prazos.yaml) (escopo: governo + empregador).
+Cada uma tem base legal e link oficial. Prazos de processos e reclamatórias ficam de fora.
+
+- **Validar uma regra:** abra a página **Prazos em revisão** do site. Ela mostra a regra, a
+  fonte e os próximos 3 vencimentos calculados. Confira na fonte oficial e troque
+  `validado: false` para `validado: true` no YAML. **Só regras validadas geram alerta.**
+- **Alertas:** no boletim do dia, na seção "⏰ Prazos próximos", 3 dias úteis antes, 1 dia útil
+  antes e no dia. A antecedência fica em `prazos.antecedencia` no `config.yaml`.
+- **Feriados locais:** use `prazos.feriados_locais` (formato `MM-DD`) no `config.yaml`. Eles
+  **não mudam o vencimento**, só antecipam o aviso: o boletim diz "deixe pronto até…".
+- **Datas que mudam todo semestre** (ex.: Relatório de Transparência Salarial): cadastre em
+  `parametros.datas` quando o MTE publicar.
+
 ## Desenvolvimento
 
 ```bash
@@ -94,6 +109,7 @@ Estrutura principal:
 - `radar_dp/resumo.py`: IA;
 - `radar_dp/boletim.py`: formatação;
 - `radar_dp/envio.py`: Telegram e e-mail;
+- `radar_dp/prazos/`: calendário de prazos (dias úteis, regras e alertas);
 - `radar_dp/executar.py`: orquestração;
 - `data/boletins/`: histórico em JSON;
 - `site_src/`: páginas do site.
@@ -109,7 +125,6 @@ Estrutura principal:
 
 ## Próximos passos
 
-- Calendário de prazos (eSocial, DCTFWeb, FGTS Digital, salário, 13º, férias) com alertas.
 - Bot de perguntas no Telegram com respostas que citam a lei, usando o acervo
   [ctresb/leis](https://github.com/ctresb/leis).
 

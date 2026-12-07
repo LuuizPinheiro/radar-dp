@@ -44,6 +44,7 @@
   dias_uteis: nacional
   base_legal: "IN RFB 2.237/2024, na redação da IN RFB 2.248/2025"
   link: "https://www.gov.br/pt-br/servicos/declarar-debitos-e-creditos-previdenciarios-e-de-outras-entidades-e-fundos"
+  observacao: "Em dezembro o cálculo dá 31/12; conferir se a Receita considera esse dia útil (não há expediente bancário)."
   validado: false
 
 - id: darf-contribuicoes
