@@ -141,3 +141,46 @@ def test_email_personalizado_com_assistente():
 
 def test_sem_assistente_nao_tem_saudacao():
     assert "Bom dia" not in "".join(formatar_telegram(boletim_misto()))
+
+
+def boletim_com_semana():
+    return Boletim(D, [ir("Diária", n=1)], [], semana=[
+        ir("Semanal eSocial", n=2, fonte="eSocial", orgao="eSocial"),
+        ir("Semanal DOU", n=3)], semana_inicio=date(2026, 11, 30), destaques_semana=["Destaque & um"])
+
+
+def test_telegram_semana_em_mensagem_separada():
+    partes = formatar_telegram(boletim_com_semana())
+    assert "Resumo da semana" not in partes[0] and "Diária" in partes[0]
+    semanal = "".join(partes[1:])
+    assert "🗓️ <b>Resumo da semana passada</b>" in semanal and "30/11 a 06/12" in semanal
+    assert "Destaque &amp; um" in semanal and "Semanal eSocial" in semanal and "Semanal DOU" in semanal
+
+
+def test_telegram_sem_semana_nao_tem_resumo():
+    assert "Resumo da semana" not in "".join(formatar_telegram(boletim_misto()))
+
+
+def test_email_com_semana():
+    assunto, texto, html = formatar_email(boletim_com_semana())
+    assert assunto == "Radar DP — 07/12/2026 (1 novidade + resumo da semana)"
+    assert "Resumo da semana passada" in html and "30/11 a 06/12" in html and "Semanal DOU" in html
+    assert html.index("Diária") < html.index("Resumo da semana passada")
+    assert "RESUMO DA SEMANA PASSADA" in texto
+
+
+def test_markdown_com_semana():
+    md = formatar_markdown(boletim_com_semana())
+    assert "## Resumo da semana passada (30/11 a 06/12)" in md and "Semanal eSocial" in md
+
+
+def test_semana_grande_divide_sem_quebrar_html():
+    import re
+    semana = [ir(f"Item & <{i}> " + "x" * 200, pratica="p" * 200, n=i, fonte=f"F{i % 3}") for i in range(80)]
+    b = Boletim(D, [], [], semana=semana, semana_inicio=date(2026, 11, 30), destaques_semana=["d"] * 5)
+    partes = formatar_telegram(b)
+    assert len(partes) > 2 and all(len(p) <= 4096 for p in partes)
+    assert sum(p.count("<a href") for p in partes) == 80
+    for p in partes:
+        assert p.count("<a ") == p.count("</a>") and p.count("<b>") == p.count("</b>")
+        assert not re.search(r"&(?!amp;|lt;|gt;|quot;|#x27;)", p)

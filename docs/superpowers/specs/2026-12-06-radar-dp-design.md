@@ -110,6 +110,11 @@ Chamada do Claude, ajustável pelo builder.
 - **Deduplicação:** estado salvo no próprio repo (itens já vistos), para não repetir notícia.
 - **Formato de cada item:** título · órgão · data · 2–3 linhas de resumo · "na prática" ·
   link oficial. Resumo **nunca** sem link.
+- **Resumo semanal (decisão do usuário, 07/12/2026):** no primeiro dia útil de cada semana,
+  além do boletim do dia, vai um **resumo da semana anterior** (segunda a domingo): de 3 a 5
+  destaques escritos pela IA e a lista das novidades por fonte, com links oficiais. No Telegram,
+  é uma mensagem separada; no e-mail, uma seção no fim. A semana é coletada de novo nas fontes,
+  reaproveitando os resumos já feitos.
 - **Dia sem novidade:** mensagem curta "sem novidades relevantes hoje", para ela saber
   que o robô rodou. (Chamada do Claude.)
 - **Persistência:** cada boletim é um JSON versionado no repo (histórico = linha do tempo,

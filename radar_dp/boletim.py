@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
@@ -93,6 +93,13 @@ def _mostra_orgao(ir: ItemResumido) -> bool:
     return bool(ir.item.orgao) and ir.item.orgao != ir.item.fonte
 
 
+def _periodo_semana(b: Boletim) -> str:
+    inicio = b.semana_inicio
+    if inicio is None:
+        return ""
+    return f"{inicio:%d/%m} a {inicio + timedelta(days=6):%d/%m}"
+
+
 # ---------- Telegram (HTML) ----------
 
 SEPARADOR = "━━━━━━━━━━━━━━━"
@@ -155,7 +162,51 @@ def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM, site_url: str =
             partes.append(atual)
             atual = bloco
     partes.append(atual)
+    return partes + _partes_semana_telegram(b, limite)
+
+
+def _partes_semana_telegram(b: Boletim, limite: int) -> list[str]:
+    """Resumo semanal em mensagem(ns) separada(s)."""
+    if not b.semana:
+        return []
+    cabecalho = f"🗓️ <b>Resumo da semana passada</b> · {_periodo_semana(b)}\n<i>{_contagem(len(b.semana))}</i>"
+    blocos = []
+    if b.destaques_semana:
+        blocos.append("<b>Destaques</b>\n" + "\n".join(f"• {escape(d)}" for d in b.destaques_semana))
+    for fonte, numerados in _agrupar(b.semana):
+        linhas = [f"{SEPARADOR}\n{_icone(fonte)} <b>{escape(_nome_fonte(fonte))}</b>"]
+        for numero, ir in numerados:
+            item = f'{numero}. <a href="{escape(ir.item.link)}">{escape(ir.item.titulo[:300])}</a>'
+            if ir.na_pratica:
+                item += f"\n   👉 {escape(ir.na_pratica[:250])}"
+            linhas.append(item)
+        blocos.append("\n".join(linhas))
+    partes, atual = [], cabecalho
+    for bloco in blocos:
+        for pedaco in _quebrar_linhas(bloco, limite - len(cabecalho) - 2):
+            candidato = atual + "\n\n" + pedaco
+            if len(candidato) <= limite:
+                atual = candidato
+            else:
+                partes.append(atual)
+                atual = pedaco
+    partes.append(atual)
     return partes
+
+
+def _quebrar_linhas(bloco: str, limite: int) -> list[str]:
+    """Divide um bloco grande entre linhas (cada linha é HTML completo)."""
+    if len(bloco) <= limite:
+        return [bloco]
+    pedacos, atual = [], ""
+    for linha in bloco.split("\n"):
+        if atual and len(atual) + 1 + len(linha) > limite:
+            pedacos.append(atual)
+            atual = linha
+        else:
+            atual = f"{atual}\n{linha}" if atual else linha
+    pedacos.append(atual)
+    return pedacos
 
 
 # ---------- e-mail ----------
@@ -191,6 +242,8 @@ def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tupl
     n = len(b.itens)
     grupos = _agrupar(b.itens)
     qtd = "sem novidades" if n == 0 else _contagem(n)
+    if b.semana:
+        qtd += " + resumo da semana"
     assunto = f"Radar DP — {_br(b.data)} ({qtd})"
     resumo_topo = (f"{_contagem(n)} em {len(grupos)} fonte" + ("s" if len(grupos) != 1 else "")) if n else SEM_NOVIDADES
 
@@ -209,6 +262,17 @@ def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tupl
             if ir.na_pratica:
                 linhas.append(f"   Na prática: {ir.na_pratica}")
             linhas += [f"   Fonte oficial: {ir.item.link}", ""]
+    if b.semana:
+        titulo_sem = f"RESUMO DA SEMANA PASSADA ({_periodo_semana(b)})"
+        linhas += ["", titulo_sem, "=" * len(titulo_sem)]
+        linhas += [f"* {d}" for d in b.destaques_semana]
+        for fonte, numerados in _agrupar(b.semana):
+            linhas += ["", _nome_fonte(fonte).upper()]
+            for numero, ir in numerados:
+                linhas.append(f"{numero}. {ir.item.titulo} — {ir.item.link}")
+                if ir.na_pratica:
+                    linhas.append(f"   Na prática: {ir.na_pratica}")
+        linhas.append("")
     if site_url:
         linhas.append(f"Todos os boletins: {site_url}")
     linhas.append(RODAPE)
@@ -232,6 +296,27 @@ def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tupl
             f'<span style="font-size:17px;font-weight:bold;color:{VERDE}">{escape(_nome_fonte(fonte))}</span></td></tr>'
         )
         corpo += [_item_email(numero, ir) for numero, ir in numerados]
+    if b.semana:
+        corpo.append(
+            f'<tr><td style="padding:22px 24px 10px;background:#eef4ee;border-top:3px solid {VERDE}">'
+            f'<div style="font-size:18px;font-weight:bold;color:{VERDE}">🗓️ Resumo da semana passada</div>'
+            f'<div style="font-size:13px;color:#546e7a;margin-top:2px">{_periodo_semana(b)} · {_contagem(len(b.semana))}</div>'
+            + ("<ul style=\"margin:10px 0 0;padding-left:20px;font-size:14px;color:#1f2933;line-height:1.5\">"
+               + "".join(f"<li>{escape(d)}</li>" for d in b.destaques_semana) + "</ul>" if b.destaques_semana else "")
+            + "</td></tr>"
+        )
+        for fonte, numerados in _agrupar(b.semana):
+            itens_html = "".join(
+                f'<li style="margin:6px 0"><a href="{escape(ir.item.link)}" style="color:#1f2933">{escape(ir.item.titulo)}</a>'
+                + (f'<br><span style="font-size:13px;color:#2e7d32">👉 {escape(ir.na_pratica)}</span>' if ir.na_pratica else "")
+                + "</li>"
+                for _, ir in numerados
+            )
+            corpo.append(
+                f'<tr><td style="padding:8px 24px 4px;background:#eef4ee">'
+                f'<div style="font-size:15px;font-weight:bold;color:{VERDE}">{_icone(fonte)} {escape(_nome_fonte(fonte))}</div>'
+                f'<ol style="margin:4px 0 8px;padding-left:20px;font-size:14px">{itens_html}</ol></td></tr>'
+            )
     link_site = (
         f'<p style="margin:0 0 8px"><a href="{escape(site_url)}" style="color:{VERDE}">Ver todos os boletins no site</a></p>'
         if site_url else ""
@@ -279,5 +364,15 @@ def formatar_markdown(b: Boletim) -> str:
             linhas += [f"**Na prática:** {_md_escape(ir.na_pratica)}", ""]
     for a in b.avisos:
         linhas += [f"!!! warning \"Aviso\"\n    {a}", ""]
+    if b.semana:
+        linhas += [f"## Resumo da semana passada ({_periodo_semana(b)})", ""]
+        if b.destaques_semana:
+            linhas += [f"- {_md_escape(d)}" for d in b.destaques_semana] + [""]
+        for fonte, numerados in _agrupar(b.semana):
+            linhas += [f"### {_nome_fonte(fonte)}", ""]
+            for numero, ir in numerados:
+                pratica = f" — {_md_escape(ir.na_pratica)}" if ir.na_pratica else ""
+                linhas.append(f"{numero}. [{_md_escape(ir.item.titulo)}]({ir.item.link}){pratica}")
+            linhas.append("")
     linhas += ["---", "", f"*{RODAPE}*", ""]
     return "\n".join(linhas)

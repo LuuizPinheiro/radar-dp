@@ -13,7 +13,6 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import holidays
 import httpx
 
 from radar_dp.boletim import carregar, formatar_email, formatar_telegram, salvar, ultimo_salvo
@@ -24,6 +23,7 @@ from radar_dp.fontes import Fonte, coletar_todas, criar_fontes
 from radar_dp.ia import gerar
 from radar_dp.modelos import Boletim
 from radar_dp.resumo import resumir
+from radar_dp.semanal import eh_dia_util, montar_semana, primeiro_dia_util_da_semana, semana_anterior
 from radar_dp.site import gerar_site
 
 log = logging.getLogger("radar_dp")
@@ -37,10 +37,6 @@ def _sem_segredos(erro: Exception) -> str:
     if isinstance(erro, httpx.HTTPStatusError):
         return f"HTTP {erro.response.status_code}"
     return type(erro).__name__
-
-
-def eh_dia_util(d: date) -> bool:
-    return d.weekday() < 5 and d not in holidays.Brazil(years=d.year)
 
 
 def _janela(data: date, pasta: Path) -> tuple[date, date]:
@@ -68,6 +64,16 @@ def _montar(data: date, raiz: Path, config: Config, cliente: httpx.Client,
     log.info("%d itens coletados, %d candidatos novos", len(brutos), len(candidatos))
     itens, avisos_resumo = resumir(candidatos, gerar_fn)
     boletim = Boletim(data, itens, avisos + avisos_resumo)
+    if primeiro_dia_util_da_semana(data):
+        inicio, fim = semana_anterior(data)
+        log.info("Montando o resumo da semana de %s a %s", inicio, fim)
+        brutos_sem, avisos_sem = coletar_todas(fontes, inicio, fim, cliente)
+        semana, destaques, avisos_res = montar_semana(
+            data, pasta, prefiltrar(brutos_sem, config.palavras_chave, config.orgaos), gerar_fn)
+        boletim.semana, boletim.semana_inicio, boletim.destaques_semana = semana, inicio, destaques
+        for aviso in avisos_sem + avisos_res:
+            if aviso not in boletim.avisos:
+                boletim.avisos.append(aviso)
     salvar(boletim, pasta)
     vistos.marcar(candidatos)
     vistos.salvar()

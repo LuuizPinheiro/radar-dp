@@ -55,6 +55,9 @@ class Boletim:
     enviado_telegram: bool = False
     enviado_email: bool = False
     telegram_ok: list[str] = field(default_factory=list)  # hashes dos chats que já receberam
+    semana: list[ItemResumido] = field(default_factory=list)  # resumo semanal (1º dia útil da semana)
+    semana_inicio: date | None = None
+    destaques_semana: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -64,6 +67,9 @@ class Boletim:
             "enviado_telegram": self.enviado_telegram,
             "enviado_email": self.enviado_email,
             "telegram_ok": list(self.telegram_ok),
+            "semana": [i.to_dict() for i in self.semana],
+            "semana_inicio": self.semana_inicio.isoformat() if self.semana_inicio else None,
+            "destaques_semana": list(self.destaques_semana),
         }
 
     @classmethod
@@ -75,4 +81,7 @@ class Boletim:
             bool(d.get("enviado_telegram", False)),
             bool(d.get("enviado_email", False)),
             list(d.get("telegram_ok", [])),
+            [ItemResumido.from_dict(i) for i in d.get("semana", [])],
+            date.fromisoformat(d["semana_inicio"]) if d.get("semana_inicio") else None,
+            list(d.get("destaques_semana", [])),
         )

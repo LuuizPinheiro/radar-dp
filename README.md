@@ -13,6 +13,9 @@ Todo dia útil, por volta das 06:30, o Radar DP:
    escreve um resumo curto e o que muda na prática;
 3. entrega o boletim por **Telegram**, por **e-mail** e publica no **site** (GitHub Pages).
 
+No primeiro dia útil de cada semana, vem junto um **resumo da semana passada** com os destaques
+e todas as novidades de segunda a domingo.
+
 > **Informativo, não substitui a publicação oficial nem orientação jurídica.** O título e o link
 > de cada item vêm sempre da fonte oficial, nunca da IA. Confira o link antes de aplicar qualquer
 > mudança.

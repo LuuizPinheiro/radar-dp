@@ -94,18 +94,20 @@ def test_execucao_dupla_nao_reenvia(tmp_path, respx_mock):
     rota = respx_mock.post(TG).mock(return_value=httpx.Response(200, json={"ok": True}))
     fonte = FonteEspia()
     rodar(tmp_path, fonte=fonte)
+    coletas = len(fonte.janelas)
     rodar(tmp_path, fonte=fonte)
-    assert rota.call_count == 1 and FakeSMTP.enviados == 1 and len(fonte.janelas) == 1
+    assert rota.call_count == 1 and FakeSMTP.enviados == 1 and len(fonte.janelas) == coletas
 
 
 def test_reenvia_so_canal_que_faltou(tmp_path, respx_mock):
     rota = respx_mock.post(TG).mock(side_effect=[httpx.Response(500), httpx.Response(200, json={"ok": True})])
     fonte = FonteEspia()
     b1 = rodar(tmp_path, fonte=fonte)
+    coletas = len(fonte.janelas)
     assert not b1.enviado_telegram and b1.enviado_email
     b2 = rodar(tmp_path, fonte=fonte)
     assert b2.enviado_telegram and rota.call_count == 2
-    assert FakeSMTP.enviados == 1 and len(fonte.janelas) == 1
+    assert FakeSMTP.enviados == 1 and len(fonte.janelas) == coletas
 
 
 def test_item_ja_visto_nao_volta(tmp_path, respx_mock):
@@ -120,7 +122,7 @@ def test_janela_desde_ultimo_boletim(tmp_path, respx_mock):
     salvar(Boletim(date(2026, 12, 4), [], [], True, True), tmp_path / "data/boletins")
     fonte = FonteEspia()
     rodar(tmp_path, fonte=fonte)
-    assert fonte.janelas == [(date(2026, 12, 4), D)]  # inclui o dia do último boletim (notícias da tarde)
+    assert fonte.janelas[0] == (date(2026, 12, 4), D)  # inclui o dia do último boletim (notícias da tarde)
 
 
 def test_janela_maxima_de_7_dias(tmp_path, respx_mock):
@@ -128,14 +130,14 @@ def test_janela_maxima_de_7_dias(tmp_path, respx_mock):
     salvar(Boletim(date(2026, 10, 1), [], [], True, True), tmp_path / "data/boletins")
     fonte = FonteEspia()
     rodar(tmp_path, fonte=fonte)
-    assert fonte.janelas == [(date(2026, 11, 30), D)]
+    assert fonte.janelas[0] == (date(2026, 11, 30), D)
 
 
 def test_sem_historico_olha_um_dia(tmp_path, respx_mock):
     respx_mock.post(TG).mock(return_value=httpx.Response(200, json={"ok": True}))
     fonte = FonteEspia()
     rodar(tmp_path, fonte=fonte)
-    assert fonte.janelas == [(date(2026, 12, 6), D)]
+    assert fonte.janelas[0] == (date(2026, 12, 6), D)
 
 
 def test_ia_fora_ainda_envia(tmp_path, respx_mock):
@@ -191,8 +193,9 @@ def test_so_montar_nao_envia_e_depois_envia(tmp_path, respx_mock):
     b = rodar(tmp_path, fonte=fonte, enviar=False)
     assert not rota.called and FakeSMTP.enviados == 0 and not b.enviado_telegram
     assert carregar(D, tmp_path / "data/boletins") is not None
+    coletas = len(fonte.janelas)
     b = rodar(tmp_path, fonte=fonte)
-    assert b.enviado_telegram and b.enviado_email and len(fonte.janelas) == 1
+    assert b.enviado_telegram and b.enviado_email and len(fonte.janelas) == coletas
 
 
 def test_main_silencia_log_de_url_do_httpx(tmp_path):
@@ -216,3 +219,26 @@ def test_assistente_assina_o_telegram(tmp_path, respx_mock):
     executar(D, tmp_path, replace(CFG, assistente="Claudinha do RH"), SEG, httpx.Client(),
              fontes=[FonteEspia()], gerar_fn=ia_ok, smtp_factory=FakeSMTP)
     assert "Claudinha do RH" in json.loads(rota.calls[0].request.content)["text"]
+
+
+def test_segunda_traz_resumo_da_semana(tmp_path, respx_mock):
+    respx_mock.post(TG).mock(return_value=httpx.Response(200, json={"ok": True}))
+    antigo = ItemBruto("eSocial", "Notícia de quarta", "eSocial", date(2026, 12, 2), "https://fonte/quarta", "")
+    fonte = FonteEspia(itens=[ITEM, antigo])
+
+    def ia(p):
+        if "Publicações:" in p:
+            return '[{"indice":0,"relevante":true,"resumo":"R","na_pratica":"P"},' \
+                   '{"indice":1,"relevante":true,"resumo":"R","na_pratica":"P"}]'
+        return '["Destaque da semana"]'
+    b = rodar(tmp_path, fonte=fonte, gerar_fn=ia)
+    assert (date(2026, 11, 30), date(2026, 12, 6)) in fonte.janelas
+    assert [i.item.link for i in b.semana] == ["https://fonte/quarta"]
+    assert b.destaques_semana == ["Destaque da semana"] and b.semana_inicio == date(2026, 11, 30)
+
+
+def test_terca_nao_traz_resumo_da_semana(tmp_path, respx_mock):
+    respx_mock.post(TG).mock(return_value=httpx.Response(200, json={"ok": True}))
+    fonte = FonteEspia()
+    b = rodar(tmp_path, data=date(2026, 12, 8), fonte=fonte)
+    assert b.semana == [] and len(fonte.janelas) == 1
