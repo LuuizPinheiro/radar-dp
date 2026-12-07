@@ -25,14 +25,18 @@ def _dm(d: date) -> str:
 
 def _contagem_prazo(a: AlertaPrazo) -> str:
     if a.dias_uteis == 0:
-        return "hoje"
-    if a.dias_uteis == 1:
-        return "amanhã (próximo dia útil)"
-    return f"em {a.dias_uteis} dias úteis"
+        texto = "hoje"
+    elif a.dias_uteis == 1:
+        texto = "amanhã (próximo dia útil)"
+    else:
+        texto = f"em {a.dias_uteis} dias úteis"
+    # A contagem vai até o limite prático; se ele difere do vencimento, diga isso.
+    return f"prazo prático: {texto}" if a.limite_pratico != a.vencimento else texto
 
 
 def _feriado_local(a: AlertaPrazo) -> str:
-    return f"📌 Feriado local: deixe pronto até {_dm(a.limite_pratico)}."
+    motivo = "Cai em fim de semana" if a.vencimento.weekday() >= 5 else "Feriado local"
+    return f"📌 {motivo}: deixe pronto até {_dm(a.limite_pratico)}."
 
 
 def _prazo_telegram(a: AlertaPrazo) -> str:

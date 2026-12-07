@@ -45,3 +45,11 @@ def test_bloco_prazos_padrao_e_lido(tmp_path):
     (tmp_path / "c.yaml").write_text(yaml.safe_dump(dados, allow_unicode=True), encoding="utf-8")
     com = carregar_config(tmp_path / "c.yaml")
     assert com.prazos_antecedencia == [5, 0] and com.feriados_locais == ["12-14"]
+
+
+def test_antecedencia_invalida_usa_padrao(tmp_path):
+    import yaml
+    dados = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+    dados["prazos"] = {"antecedencia": ["três"], "feriados_locais": []}
+    (tmp_path / "c.yaml").write_text(yaml.safe_dump(dados, allow_unicode=True), encoding="utf-8")
+    assert carregar_config(tmp_path / "c.yaml").prazos_antecedencia == [3, 1, 0]

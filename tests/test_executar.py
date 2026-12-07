@@ -288,3 +288,20 @@ def test_main_gera_paginas_de_prazos(tmp_path):
     assert main(["--data", "2026-12-05", "--raiz", str(tmp_path)]) == 0
     revisao = (tmp_path / "site_src/prazos-em-revisao.md").read_text(encoding="utf-8")
     assert "FGTS Digital" in revisao and "18/12/2026" in revisao
+
+
+def test_feriado_local_mal_formatado_nao_derruba_a_execucao(tmp_path):
+    texto = Path("config.yaml").read_text(encoding="utf-8").replace('"08-15"', '"15/08"')
+    assert '"15/08"' in texto
+    Path(tmp_path / "config.yaml").write_text(texto, encoding="utf-8")
+    assert main(["--data", "2026-12-05", "--raiz", str(tmp_path)]) == 0
+    assert (tmp_path / "site_src/index.md").exists()
+
+
+def test_feriado_local_mal_formatado_vira_aviso_no_boletim(tmp_path):
+    from dataclasses import replace
+    from radar_dp.executar import AVISO_PRAZOS
+    _prazos_yaml(tmp_path, "[]\n")
+    b = executar(D, tmp_path, replace(CFG, feriados_locais=["15/08"]), SEG, httpx.Client(),
+                 fontes=[FonteEspia()], gerar_fn=ia_ok, smtp_factory=FakeSMTP, enviar=False)
+    assert AVISO_PRAZOS in b.avisos

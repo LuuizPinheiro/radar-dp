@@ -95,3 +95,13 @@ def test_informativo_e_datas_vazias_nao_alertam():
     regras = [regra(id="i", tipo="informativo", parametros={}, validado=True),
               regra(id="d", tipo="datas", parametros={"datas": []}, validado=True)]
     assert alertas_do_dia(regras, date(2027, 1, 11), cal, [0, 1, 3]) == []
+
+
+def test_prorroga_que_cruza_o_mes_aparece_no_proprio_mes():
+    r = regra(tipo="mensal_dia", parametros={"dia": 30}, ajuste="prorroga")  # 30/11/2025 domingo → 01/12
+    assert proximos_vencimentos(r, date(2025, 12, 1), 2, cal) == [date(2025, 12, 1), date(2025, 12, 30)]
+
+
+def test_prorroga_anual_que_cruza_o_ano():
+    r = regra(tipo="anual", parametros={"mes": 12, "dia": 31}, ajuste="prorroga")  # 31/12/2028 domingo
+    assert proximos_vencimentos(r, date(2029, 1, 2), 1, cal) == [date(2029, 1, 2)]

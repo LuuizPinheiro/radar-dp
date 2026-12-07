@@ -13,7 +13,8 @@ MESES_A_FRENTE = 36  # cobre 3 vencimentos de regras anuais
 
 
 def _meses(a_partir: date) -> Iterator[tuple[int, int]]:
-    ano, mes = a_partir.year, a_partir.month
+    # Começa um mês antes: um vencimento do mês anterior pode ter sido prorrogado para dentro deste.
+    ano, mes = (a_partir.year - 1, 12) if a_partir.month == 1 else (a_partir.year, a_partir.month - 1)
     for _ in range(MESES_A_FRENTE + 1):
         yield ano, mes
         ano, mes = (ano + 1, 1) if mes == 12 else (ano, mes + 1)

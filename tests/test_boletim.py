@@ -244,3 +244,16 @@ def test_sem_prazos_nada_muda():
     assert "⏰" not in "".join(formatar_telegram(b))
     assunto, texto, html = formatar_email(b)
     assert "⏰" not in assunto + texto + html and "⏰" not in formatar_markdown(b)
+
+
+def test_vencimento_em_fim_de_semana_nao_fala_em_feriado():
+    sab, sex = date(2026, 12, 5), date(2026, 12, 4)
+    msg = "".join(formatar_telegram(Boletim(sex, [], [], prazos=[alerta(vencimento=sab, limite_pratico=sex)])))
+    assert "Feriado local" not in msg and "fim de semana" in msg
+    assert "(hoje)" not in msg and "prazo prático: hoje" in msg
+
+
+def test_feriado_local_usa_prazo_pratico():
+    ter, seg = date(2028, 8, 15), date(2028, 8, 14)
+    msg = "".join(formatar_telegram(Boletim(seg, [], [], prazos=[alerta(vencimento=ter, limite_pratico=seg)])))
+    assert "📌 Feriado local: deixe pronto até 14/08." in msg and "prazo prático: hoje" in msg

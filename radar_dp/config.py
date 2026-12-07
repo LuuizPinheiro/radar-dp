@@ -1,6 +1,7 @@
 """Configuração pública (config.yaml) e segredos (variáveis de ambiente)."""
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -39,6 +40,21 @@ class Config:
     feriados_locais: list[str] = field(default_factory=list)
 
 
+ANTECEDENCIA_PADRAO = [3, 1, 0]
+
+
+def _antecedencia(valor) -> list[int]:
+    """Lista de dias úteis de antecedência; valor inválido volta ao padrão (nunca derruba o boletim)."""
+    if valor is None:
+        return list(ANTECEDENCIA_PADRAO)
+    try:
+        dias = [int(n) for n in valor]
+    except (TypeError, ValueError):
+        logging.getLogger("radar_dp").warning("prazos.antecedencia inválida; usando %s", ANTECEDENCIA_PADRAO)
+        return list(ANTECEDENCIA_PADRAO)
+    return [n for n in dias if n >= 0] or list(ANTECEDENCIA_PADRAO)
+
+
 def carregar_config(caminho: Path) -> Config:
     dados = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
     perfil = dados["perfil"]
@@ -56,7 +72,7 @@ def carregar_config(caminho: Path) -> Config:
         provedores=[ProvedorConfig(p["nome"], p["modelo"]) for p in dados.get("ia", {}).get("provedores", [])],
         site_url=dados.get("site_url", "") or "",
         assistente=dados.get("assistente", "") or "",
-        prazos_antecedencia=[int(n) for n in prazos.get("antecedencia", [3, 1, 0])],
+        prazos_antecedencia=_antecedencia(prazos.get("antecedencia")),
         feriados_locais=[str(f) for f in prazos.get("feriados_locais", []) or []],
     )
 
