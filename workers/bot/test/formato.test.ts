@@ -42,6 +42,13 @@ describe("formato da resposta estruturada", () => {
     expect(t).toContain('[1] <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm#art130">CLT — Art. 130</a> · texto de 13/10/2026');
   });
 
+  it("sem marcadores no texto, usa a lista de citações da IA", () => {
+    const t = renderizar({ resposta_direta: "São 24 dias de férias.", pontos: ["De 6 a 14 faltas: 24 dias."], citacoes: [1, 9], sem_base: false }, fontes, "lei");
+    expect(t).toContain("✅ <b>São 24 dias de férias.</b>");
+    expect(t).toContain('[1] <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm#art130">');
+    expect(t).not.toContain("[9]");
+  });
+
   it("omite seções vazias", () => {
     const t = renderizar({ resposta_direta: "São 30 dias [1].", pontos: [], citacoes: [1], sem_base: false }, fontes, "lei");
     expect(t).not.toContain("Como funciona");

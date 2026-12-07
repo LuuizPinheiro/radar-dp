@@ -142,7 +142,10 @@ function montar(resp: RespostaIA, fontes: Fonte[], tipo: Tipo): { html: string; 
   const c = normalizar(resp, new Set(fontes.map((f) => f.n)));
   // As citações valem pelo que está no texto: a lista de fontes é exatamente o que foi citado.
   const marcados = new Set([...textoDoConteudo(c).matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
-  const citadas = fontes.filter((f) => marcados.has(f.n));
+  // Reserva: a IA às vezes esquece os [n] no texto; aí vale a lista "citacoes" (só números válidos).
+  const bruto = [resp.resposta_direta, resp.resposta, resp.exemplo, resp.atencao, resp.proximo_passo, ...(resp.pontos ?? [])].join(" ");
+  const usadas = /\[\d+\]/.test(bruto) ? marcados : new Set(resp.citacoes);
+  const citadas = fontes.filter((f) => usadas.has(f.n));
   if (resp.sem_base || !citadas.length || !c.direta) {
     const aviso = tipo === "noticia" ? SEM_BASE_NOTICIA : SEM_BASE_LEI;
     return { html: `${aviso}\n\n<i>${RODAPE}</i>`, memoria: textoPuro(aviso) };
@@ -228,6 +231,11 @@ export async function responderPergunta(env: Env, chatId: number, pergunta: stri
     }
 
     const { html, memoria } = montar(resp, fontes, plano.tipo);
+    // Diagnóstico sem dados pessoais: o que foi achado e o que a IA devolveu.
+    console.log(JSON.stringify({
+      tipo: plano.tipo, termos: plano.termos, fontes: fontes.map((f) => f.titulo).slice(0, 10),
+      sem_base: resp.sem_base, citacoes: resp.citacoes, tem_direta: Boolean(resp.resposta_direta || resp.resposta),
+    }));
     try {
       await guardarTroca(env.DB, chat, pergunta, memoria);
     } catch {
