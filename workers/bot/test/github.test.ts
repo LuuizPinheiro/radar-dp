@@ -64,6 +64,24 @@ describe("github", () => {
     await expect(alterarPrazos(criarEnv(), "m", (t) => t + "x")).rejects.toBeInstanceOf(ErroGitHub);
   });
 
+  it("github: mensagem calculada depois da edição", async () => {
+    const chamadas = github([{ texto: "v\n", sha: "s" }], [200]);
+    let id = "";
+    await alterarPrazos(criarEnv(), () => `criar ${id}`, (t) => { id = "x"; return t + "x"; });
+    expect(chamadas.find((c) => c.metodo === "PUT")!.corpo.message).toBe("criar x");
+  });
+
+  it("github: prazo total de 20 s não começa outra tentativa", async () => {
+    let agora = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => agora);
+    const chamadas = github([{ texto: "v\n", sha: "s" }], [409, 200]);
+    const lento = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (...a: any[]) => { agora += 8_000; return lento(...(a as [any, any])); });
+    await expect(alterarPrazos(criarEnv(), "m", (t) => t + "x")).rejects.toBeInstanceOf(ErroGitHub);
+    expect(chamadas.length).toBe(2); // GET + PUT(409); a releitura passaria dos 20 s
+    vi.restoreAllMocks();
+  });
+
   it("github: sem GH_TOKEN lança sem chamar fetch", async () => {
     const chamadas = github([{ texto: "v\n", sha: "s" }], [200]);
     await expect(lerPrazos(criarEnv({ GH_TOKEN: undefined }))).rejects.toBeInstanceOf(ErroGitHub);

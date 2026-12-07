@@ -71,7 +71,7 @@
   validado: false
 
 # ------------------------------------------------------------- Empregador
-- id: salario
+- id: "salario"
   obrigacao: "Pagamento do salário mensal"
   esfera: empregador
   tipo: mensal_n_dia_util
@@ -105,7 +105,7 @@
   link: "https://www.planalto.gov.br/ccivil_03/leis/l4749.htm"
   validado: false
 
-- id: vale-transporte-entrega
+- id: "vale-transporte-entrega"
   obrigacao: "Vale-transporte: entrega"
   esfera: empregador
   tipo: mensal_n_dia_util
@@ -114,4 +114,16 @@
   dias_uteis: salario
   base_legal: "Lei 7.418/1985, art. 4º"
   link: "https://www.planalto.gov.br/ccivil_03/leis/l7418.htm"
+  validado: true
+
+- id: "no"
+  obrigacao: "No \u0085\u0090\u007f colado de PDF"
+  esfera: empregador
+  tipo: mensal_n_dia_util
+  parametros: {n: 5}
+  ajuste: nenhum
+  dias_uteis: salario
+  base_legal: "Lei 7.418/1985, art. 4º"
+  link: "https://www.planalto.gov.br/ccivil_03/leis/l7418.htm"
+  observacao: "Off"
   validado: true

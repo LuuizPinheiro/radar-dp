@@ -38,7 +38,11 @@ function bloco(linhas: string[], id: string): [number, number] {
   return [inicio, fim];
 }
 
-const str = (s: string) => JSON.stringify(s); // string JSON é escalar YAML válido entre aspas duplas
+// String JSON é escalar YAML válido entre aspas duplas. Além disso, escapa o que o PyYAML (YAML 1.1)
+// recusa ou trata como quebra de linha: DEL, controles C1 (inclui U+0085), U+2028/2029, BOM, U+FFFE/FFFF.
+const PYYAML_ESCAPA = /[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g;
+const str = (s: string) =>
+  JSON.stringify(s).replace(PYYAML_ESCAPA, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 function parametrosYaml(r: Regra): string | null {
   const p = r.parametros;
@@ -50,7 +54,8 @@ function parametrosYaml(r: Regra): string | null {
 
 /** Bloco YAML de uma regra, no mesmo estilo do arquivo. */
 export function blocoDaRegra(r: Regra): string[] {
-  const linhas = [`- id: ${r.id}`, `  obrigacao: ${str(r.obrigacao)}`, `  esfera: ${r.esfera}`, `  tipo: ${r.tipo}`];
+  const linhas = [`- id: ${str(r.id)}`, // entre aspas: "no", "off", "010" mudariam de tipo no YAML 1.1
+    `  obrigacao: ${str(r.obrigacao)}`, `  esfera: ${r.esfera}`, `  tipo: ${r.tipo}`];
   const params = parametrosYaml(r);
   if (params) linhas.push(`  parametros: ${params}`);
   linhas.push(

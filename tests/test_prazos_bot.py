@@ -13,4 +13,6 @@ def test_saida_do_bot_carrega():
     assert regras["fgts-digital"].validado is True and regras["fgts-digital"].observacao == ""
     assert regras["salario"].parametros == {"n": 6}
     assert "ferias" not in regras
-    assert len(regras) == 9
+    assert regras["no"].obrigacao == "No  colado de PDF"
+    assert regras["no"].observacao == "Off"
+    assert len(regras) == 10

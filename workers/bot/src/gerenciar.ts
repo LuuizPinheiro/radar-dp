@@ -23,6 +23,7 @@ const SUMIU = "Não encontrei essa regra no calendário (alguém mudou o arquivo
 const USE_BOTOES = "Toque num dos botões (ou /cancelar para sair).";
 
 class ErroArquivo extends Error {}
+class ErroDuplicado extends Error {}
 
 // ---------------------------------------------------------------- estado
 
@@ -74,10 +75,11 @@ async function lerArquivo(env: Env): Promise<{ texto: string; regras: Regra[] }>
 }
 
 /** Aplica a edição e confere que o arquivo inteiro continua válido (o boletim não pode quebrar). */
-function conferido(editar: (texto: string) => string): (texto: string) => string {
+function conferido(editar: (texto: string) => string, aoConferir?: (regras: Regra[]) => void): (texto: string) => string {
   return (texto) => {
     const novo = editar(texto);
-    lerRegras(novo);
+    const regras = lerRegras(novo);
+    aoConferir?.(regras);
     return novo;
   };
 }
@@ -89,6 +91,8 @@ async function executar(env: Env, chatId: number, trabalho: () => Promise<void>)
     if (e instanceof ErroGitHub) {
       console.error("github:", e.message);
       await enviar(env, chatId, ERRO_GITHUB);
+    } else if (e instanceof ErroDuplicado) {
+      await enviar(env, chatId, `⚠️ Já existe um prazo chamado “${esc(e.message)}”. Para mudá-lo, use /gerenciar e depois Corrigir.`);
     } else if (e instanceof ErroRegra) {
       await enviar(env, chatId, SUMIU);
     } else if (e instanceof ErroArquivo) {
@@ -184,13 +188,13 @@ async function mostrarPendente(env: Env, chatId: number, d: Dados, regras?: Regr
 
 async function validar(env: Env, chatId: number, d: Dados, apagarObservacao: boolean): Promise<void> {
   const id = d.id!;
-  let novo = "";
-  await alterarPrazos(env, `prazos: validar ${id} (via Telegram)`, conferido((texto) => {
-    novo = validarNoTexto(texto, id, { apagarObservacao });
-    return novo;
-  }));
+  let regras: Regra[] = [];
+  await alterarPrazos(env, `prazos: validar ${id} (via Telegram)`, conferido(
+    (texto) => validarNoTexto(texto, id, { apagarObservacao }),
+    (r) => { regras = r; },
+  ));
   await enviar(env, chatId, "✅ Validada!");
-  await mostrarPendente(env, chatId, { ...d, validadas: (d.validadas ?? 0) + 1 }, lerRegras(novo));
+  await mostrarPendente(env, chatId, { ...d, validadas: (d.validadas ?? 0) + 1 }, regras);
 }
 
 // ---------------------------------------------------------------- passo a passo (novo e corrigir)
@@ -493,12 +497,16 @@ async function iniciarCorrecao(env: Env, chatId: number, t: string, r: Regra): P
 async function salvar(env: Env, chatId: number, e: Estado): Promise<void> {
   const campos = e.dados.campos ?? {};
   if (e.fluxo === "novo") {
-    const { regras } = await lerArquivo(env);
-    const id = novoId(campos.obrigacao ?? "", regras.map((r) => r.id));
-    const v = regraDe(campos, id);
-    if ("erro" in v) throw new Error(v.erro);
-    await alterarPrazos(env, `prazos: criar ${id} (via Telegram)`, conferido((texto) => {
-      if (lerRegras(texto).some((r) => r.id === id)) throw new ErroRegra(`id ${id} já existe`);
+    // O id sai do arquivo relido dentro da gravação: num conflito ele é recalculado com o texto novo.
+    let id = "";
+    const nome = (s: string) => semAcento(s).toLowerCase().replace(/\s+/g, " ").trim();
+    await alterarPrazos(env, () => `prazos: criar ${id} (via Telegram)`, conferido((texto) => {
+      const regras = lerRegras(texto);
+      const igual = regras.find((r) => nome(r.obrigacao) === nome(campos.obrigacao ?? ""));
+      if (igual) throw new ErroDuplicado(igual.obrigacao);
+      id = novoId(campos.obrigacao ?? "", regras.map((r) => r.id));
+      const v = regraDe(campos, id);
+      if ("erro" in v) throw new Error(v.erro);
       return criarNoTexto(texto, v.regra);
     }));
   } else {

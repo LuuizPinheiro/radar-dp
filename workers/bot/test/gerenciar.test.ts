@@ -113,11 +113,27 @@ describe("gerenciar", () => {
     await tocar(c, env, "Salvar");
     expect(c.puts).toHaveLength(1);
     expect(c.puts[0].message).toBe("prazos: criar vale-transporte-entrega (via Telegram)");
-    expect(c.puts[0].texto).toContain("- id: vale-transporte-entrega");
+    expect(c.puts[0].texto).toContain("- id: \"vale-transporte-entrega\"");
     expect(c.puts[0].texto).toContain("  dias_uteis: salario");
     const r = regra(c.puts[0].texto, "vale-transporte-entrega")!;
     expect(r).toMatchObject({ validado: true, tipo: "mensal_n_dia_util", parametros: { n: 5 }, esfera: "empregador", ajuste: "nenhum" });
     expect(c.ultima()).toBe(SALVO);
+  });
+
+  it("gerenciar: novo com obrigação que já existe avisa e não grava", async () => {
+    const c = cenario();
+    const env = criarEnv();
+    await digitar(env, "/gerenciar");
+    await tocar(c, env, "Novo prazo");
+    await digitar(env, "Pagamento do salário mensal");
+    await tocar(c, env, "Empregador");
+    await tocar(c, env, "Último dia útil");
+    await digitar(env, "Lei 1/2000");
+    await digitar(env, "https://exemplo.gov.br/lei");
+    await tocar(c, env, "Pular");
+    await tocar(c, env, "Salvar");
+    expect(c.puts).toHaveLength(0);
+    expect(c.ultima()).toContain("Já existe um prazo chamado");
   });
 
   it("gerenciar: resumo sem feriados avisa que as datas saem no site", async () => {

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { criarNoTexto, ErroRegra, lerRegras, removerNoTexto, substituirNoTexto, validarNoTexto } from "../src/prazos/arquivo";
 import type { Regra } from "../src/prazos/regras";
@@ -84,6 +84,9 @@ describe("edição do prazos.yaml", () => {
     const salario = lerRegras(t).find((r) => r.id === "salario")!;
     t = substituirNoTexto(t, "salario", { ...salario, parametros: { n: 6 }, validado: true });
     t = removerNoTexto(t, "ferias");
+    // Casos que o PyYAML (YAML 1.1) lê diferente: id "no" viraria False; U+0085/U+0090/U+007F são recusados.
+    t = criarNoTexto(t, { ...vale, id: "no", obrigacao: "No  colado de PDF", observacao: "Off" });
+    if (process.env.GRAVAR_FIXTURE) writeFileSync("test/fixtures/prazos-saida.yaml", t); // regenerar e revisar o diff
     expect(t).toBe(SAIDA);
   });
 });
