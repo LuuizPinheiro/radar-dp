@@ -1,0 +1,702 @@
+{
+ "feriados": [
+  "2026-01-01",
+  "2026-04-03",
+  "2026-04-21",
+  "2026-05-01",
+  "2026-09-07",
+  "2026-10-12",
+  "2026-11-02",
+  "2026-11-15",
+  "2026-11-20",
+  "2026-12-25",
+  "2027-01-01",
+  "2027-03-26",
+  "2027-04-21",
+  "2027-05-01",
+  "2027-09-07",
+  "2027-10-12",
+  "2027-11-02",
+  "2027-11-15",
+  "2027-11-20",
+  "2027-12-25",
+  "2028-01-01",
+  "2028-04-14",
+  "2028-04-21",
+  "2028-05-01",
+  "2028-09-07",
+  "2028-10-12",
+  "2028-11-02",
+  "2028-11-15",
+  "2028-11-20",
+  "2028-12-25",
+  "2029-01-01",
+  "2029-03-30",
+  "2029-04-21",
+  "2029-05-01",
+  "2029-09-07",
+  "2029-10-12",
+  "2029-11-02",
+  "2029-11-15",
+  "2029-11-20",
+  "2029-12-25",
+  "2030-01-01",
+  "2030-04-19",
+  "2030-04-21",
+  "2030-05-01",
+  "2030-09-07",
+  "2030-10-12",
+  "2030-11-02",
+  "2030-11-15",
+  "2030-11-20",
+  "2030-12-25"
+ ],
+ "casos": [
+  {
+   "regra": {
+    "id": "esocial-periodicos",
+    "obrigacao": "eSocial: eventos periódicos e fechamento da folha (S-1200 a S-1299)",
+    "esfera": "governo",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 15
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Manual de Orientação do eSocial (MOS S-1.3); decisão do Comitê Gestor do eSocial",
+    "link": "https://www.gov.br/esocial/pt-br/noticias/comite-gestor-confirma-que-havera-mudanca-no-prazo-de-envio-do-fechamento-de-folha",
+    "observacao": "Conferir no MOS vigente se o dia 15 antecipa quando não há expediente bancário.",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-15",
+    "2027-01-15",
+    "2027-02-15"
+   ]
+  },
+  {
+   "regra": {
+    "id": "fgts-digital",
+    "obrigacao": "FGTS Digital: recolhimento mensal",
+    "esfera": "governo",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 20
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 8.036/1990, art. 15, na redação da Lei 14.438/2022",
+    "link": "https://www.gov.br/esocial/pt-br/noticias/vem-ai-o-fgts-digital",
+    "observacao": "Fontes divergem sobre o ajuste em dia não útil; conferir no FAQ oficial do FGTS Digital (https://www.caixa.gov.br/Downloads/fgts-manuais-e-cartilhas-operacionais/FAQ_Externa_Empregador_FGTS_Digital_V9.pdf).",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-18",
+    "2027-01-20",
+    "2027-02-19"
+   ]
+  },
+  {
+   "regra": {
+    "id": "dctfweb",
+    "obrigacao": "DCTFWeb mensal: entrega da declaração",
+    "esfera": "governo",
+    "tipo": "mensal_ultimo_dia_util",
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "base_legal": "IN RFB 2.237/2024, na redação da IN RFB 2.248/2025",
+    "link": "https://www.gov.br/pt-br/servicos/declarar-debitos-e-creditos-previdenciarios-e-de-outras-entidades-e-fundos",
+    "observacao": "Em dezembro o cálculo dá 31/12; conferir se a Receita considera esse dia útil (não há expediente bancário).",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-31",
+    "2027-01-29",
+    "2027-02-26"
+   ]
+  },
+  {
+   "regra": {
+    "id": "darf-contribuicoes",
+    "obrigacao": "DARF das contribuições previdenciárias (DCTFWeb): pagamento",
+    "esfera": "governo",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 20
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 8.212/1991, art. 30, I, \"b\"",
+    "link": "https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm",
+    "observacao": "Conferir na lei se a regra é antecipar ou prorrogar quando não há expediente bancário no dia 20.",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-18",
+    "2027-01-20",
+    "2027-02-19"
+   ]
+  },
+  {
+   "regra": {
+    "id": "transparencia-salarial",
+    "obrigacao": "Relatório de Transparência Salarial (empresas com 100+ empregados): publicação",
+    "esfera": "governo",
+    "tipo": "datas",
+    "parametros": {
+     "datas": []
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 14.611/2023; Decreto 11.795/2023, art. 2º, § 4º; Portaria MTE 3.714/2023, art. 5º",
+    "link": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/igualdade-salarial",
+    "observacao": "Publicação em março e setembro; as datas exatas saem em ato do MTE a cada semestre. Cadastrar quando forem publicadas.",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": []
+  },
+  {
+   "regra": {
+    "id": "salario",
+    "obrigacao": "Pagamento do salário mensal",
+    "esfera": "empregador",
+    "tipo": "mensal_n_dia_util",
+    "parametros": {
+     "n": 5
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "salario",
+    "base_legal": "CLT, art. 459, § 1º (sábado conta como dia útil, conforme orientação do MTE)",
+    "link": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm",
+    "observacao": "Conferir a IN MTP 2/2021 sobre o sábado.",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2027-01-07",
+    "2027-02-05",
+    "2027-03-05"
+   ]
+  },
+  {
+   "regra": {
+    "id": "decimo-terceiro-1",
+    "obrigacao": "13º salário: 1ª parcela",
+    "esfera": "empregador",
+    "tipo": "anual",
+    "parametros": {
+     "mes": 11,
+     "dia": 30
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 4.749/1965, art. 2º",
+    "link": "https://www.planalto.gov.br/ccivil_03/leis/l4749.htm",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2027-11-30",
+    "2028-11-30",
+    "2029-11-30"
+   ]
+  },
+  {
+   "regra": {
+    "id": "decimo-terceiro-2",
+    "obrigacao": "13º salário: 2ª parcela",
+    "esfera": "empregador",
+    "tipo": "anual",
+    "parametros": {
+     "mes": 12,
+     "dia": 20
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 4.749/1965, art. 1º",
+    "link": "https://www.planalto.gov.br/ccivil_03/leis/l4749.htm",
+    "validado": false
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-18",
+    "2027-12-20",
+    "2028-12-20"
+   ]
+  },
+  {
+   "regra": {
+    "id": "dia31",
+    "obrigacao": "dia 31",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 31
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-31",
+    "2027-01-29",
+    "2027-02-26"
+   ]
+  },
+  {
+   "regra": {
+    "id": "dia31p",
+    "obrigacao": "dia 31 prorroga",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 31
+    },
+    "ajuste": "prorroga",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-31",
+    "2027-02-01",
+    "2027-03-01"
+   ]
+  },
+  {
+   "regra": {
+    "id": "anual",
+    "obrigacao": "anual",
+    "tipo": "anual",
+    "parametros": {
+     "mes": 11,
+     "dia": 30
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2027-11-30",
+    "2028-11-30",
+    "2029-11-30"
+   ]
+  },
+  {
+   "regra": {
+    "id": "n5",
+    "obrigacao": "5 util salario",
+    "tipo": "mensal_n_dia_util",
+    "parametros": {
+     "n": 5
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "salario",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2027-01-07",
+    "2027-02-05",
+    "2027-03-05"
+   ]
+  },
+  {
+   "regra": {
+    "id": "ult",
+    "obrigacao": "ultimo",
+    "tipo": "mensal_ultimo_dia_util",
+    "parametros": {},
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2026-12-31",
+    "2027-01-29",
+    "2027-02-26"
+   ]
+  },
+  {
+   "regra": {
+    "id": "datas",
+    "obrigacao": "datas",
+    "tipo": "datas",
+    "parametros": {
+     "datas": [
+      "2026-01-10",
+      "2027-03-31"
+     ]
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2026-12-07",
+   "n": 3,
+   "esperado": [
+    "2027-03-31"
+   ]
+  },
+  {
+   "regra": {
+    "id": "esocial-periodicos",
+    "obrigacao": "eSocial: eventos periódicos e fechamento da folha (S-1200 a S-1299)",
+    "esfera": "governo",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 15
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Manual de Orientação do eSocial (MOS S-1.3); decisão do Comitê Gestor do eSocial",
+    "link": "https://www.gov.br/esocial/pt-br/noticias/comite-gestor-confirma-que-havera-mudanca-no-prazo-de-envio-do-fechamento-de-folha",
+    "observacao": "Conferir no MOS vigente se o dia 15 antecipa quando não há expediente bancário.",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-02-15",
+    "2027-03-15",
+    "2027-04-15"
+   ]
+  },
+  {
+   "regra": {
+    "id": "fgts-digital",
+    "obrigacao": "FGTS Digital: recolhimento mensal",
+    "esfera": "governo",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 20
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 8.036/1990, art. 15, na redação da Lei 14.438/2022",
+    "link": "https://www.gov.br/esocial/pt-br/noticias/vem-ai-o-fgts-digital",
+    "observacao": "Fontes divergem sobre o ajuste em dia não útil; conferir no FAQ oficial do FGTS Digital (https://www.caixa.gov.br/Downloads/fgts-manuais-e-cartilhas-operacionais/FAQ_Externa_Empregador_FGTS_Digital_V9.pdf).",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-02-19",
+    "2027-03-19",
+    "2027-04-20"
+   ]
+  },
+  {
+   "regra": {
+    "id": "dctfweb",
+    "obrigacao": "DCTFWeb mensal: entrega da declaração",
+    "esfera": "governo",
+    "tipo": "mensal_ultimo_dia_util",
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "base_legal": "IN RFB 2.237/2024, na redação da IN RFB 2.248/2025",
+    "link": "https://www.gov.br/pt-br/servicos/declarar-debitos-e-creditos-previdenciarios-e-de-outras-entidades-e-fundos",
+    "observacao": "Em dezembro o cálculo dá 31/12; conferir se a Receita considera esse dia útil (não há expediente bancário).",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-01-29",
+    "2027-02-26",
+    "2027-03-31"
+   ]
+  },
+  {
+   "regra": {
+    "id": "darf-contribuicoes",
+    "obrigacao": "DARF das contribuições previdenciárias (DCTFWeb): pagamento",
+    "esfera": "governo",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 20
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 8.212/1991, art. 30, I, \"b\"",
+    "link": "https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm",
+    "observacao": "Conferir na lei se a regra é antecipar ou prorrogar quando não há expediente bancário no dia 20.",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-02-19",
+    "2027-03-19",
+    "2027-04-20"
+   ]
+  },
+  {
+   "regra": {
+    "id": "transparencia-salarial",
+    "obrigacao": "Relatório de Transparência Salarial (empresas com 100+ empregados): publicação",
+    "esfera": "governo",
+    "tipo": "datas",
+    "parametros": {
+     "datas": []
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 14.611/2023; Decreto 11.795/2023, art. 2º, § 4º; Portaria MTE 3.714/2023, art. 5º",
+    "link": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/igualdade-salarial",
+    "observacao": "Publicação em março e setembro; as datas exatas saem em ato do MTE a cada semestre. Cadastrar quando forem publicadas.",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": []
+  },
+  {
+   "regra": {
+    "id": "salario",
+    "obrigacao": "Pagamento do salário mensal",
+    "esfera": "empregador",
+    "tipo": "mensal_n_dia_util",
+    "parametros": {
+     "n": 5
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "salario",
+    "base_legal": "CLT, art. 459, § 1º (sábado conta como dia útil, conforme orientação do MTE)",
+    "link": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm",
+    "observacao": "Conferir a IN MTP 2/2021 sobre o sábado.",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-02-05",
+    "2027-03-05",
+    "2027-04-06"
+   ]
+  },
+  {
+   "regra": {
+    "id": "decimo-terceiro-1",
+    "obrigacao": "13º salário: 1ª parcela",
+    "esfera": "empregador",
+    "tipo": "anual",
+    "parametros": {
+     "mes": 11,
+     "dia": 30
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 4.749/1965, art. 2º",
+    "link": "https://www.planalto.gov.br/ccivil_03/leis/l4749.htm",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-11-30",
+    "2028-11-30",
+    "2029-11-30"
+   ]
+  },
+  {
+   "regra": {
+    "id": "decimo-terceiro-2",
+    "obrigacao": "13º salário: 2ª parcela",
+    "esfera": "empregador",
+    "tipo": "anual",
+    "parametros": {
+     "mes": 12,
+     "dia": 20
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "base_legal": "Lei 4.749/1965, art. 1º",
+    "link": "https://www.planalto.gov.br/ccivil_03/leis/l4749.htm",
+    "validado": false
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-12-20",
+    "2028-12-20",
+    "2029-12-20"
+   ]
+  },
+  {
+   "regra": {
+    "id": "dia31",
+    "obrigacao": "dia 31",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 31
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-01-29",
+    "2027-02-26",
+    "2027-03-31"
+   ]
+  },
+  {
+   "regra": {
+    "id": "dia31p",
+    "obrigacao": "dia 31 prorroga",
+    "tipo": "mensal_dia",
+    "parametros": {
+     "dia": 31
+    },
+    "ajuste": "prorroga",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-02-01",
+    "2027-03-01",
+    "2027-03-31"
+   ]
+  },
+  {
+   "regra": {
+    "id": "anual",
+    "obrigacao": "anual",
+    "tipo": "anual",
+    "parametros": {
+     "mes": 11,
+     "dia": 30
+    },
+    "ajuste": "antecipa",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-11-30",
+    "2028-11-30",
+    "2029-11-30"
+   ]
+  },
+  {
+   "regra": {
+    "id": "n5",
+    "obrigacao": "5 util salario",
+    "tipo": "mensal_n_dia_util",
+    "parametros": {
+     "n": 5
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "salario",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-02-05",
+    "2027-03-05",
+    "2027-04-06"
+   ]
+  },
+  {
+   "regra": {
+    "id": "ult",
+    "obrigacao": "ultimo",
+    "tipo": "mensal_ultimo_dia_util",
+    "parametros": {},
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-01-29",
+    "2027-02-26",
+    "2027-03-31"
+   ]
+  },
+  {
+   "regra": {
+    "id": "datas",
+    "obrigacao": "datas",
+    "tipo": "datas",
+    "parametros": {
+     "datas": [
+      "2026-01-10",
+      "2027-03-31"
+     ]
+    },
+    "ajuste": "nenhum",
+    "dias_uteis": "nacional",
+    "esfera": "empregador",
+    "base_legal": "x",
+    "link": "https://x",
+    "validado": true
+   },
+   "a_partir": "2027-01-25",
+   "n": 3,
+   "esperado": [
+    "2027-03-31"
+   ]
+  }
+ ]
+}

@@ -145,3 +145,31 @@ def test_api_sem_regras_nao_gera_prazos_json(tmp_path):
     gerar_site(tmp_path / "b", tmp_path / "s")
     assert not (tmp_path / "s/api/prazos.json").exists()
     assert (tmp_path / "s/api/boletins.json").exists()
+
+
+def test_api_feriados(tmp_path):
+    gerar_site(tmp_path / "b", tmp_path / "s", hoje=date(2026, 12, 7))
+    dados = json.loads((tmp_path / "s" / "api" / "feriados.json").read_text(encoding="utf-8"))
+    assert dados["gerado_em"] == "2026-12-07"
+    nac = dados["nacionais"]
+    assert "2026-12-25" in nac and "2027-04-21" in nac and "2029-11-20" in nac
+    assert "2026-08-15" not in nac
+    assert nac == sorted(nac)
+    assert not any(d.startswith("2030") for d in nac)
+
+
+def test_cli_site_nao_envia(tmp_path, monkeypatch):
+    import shutil
+
+    import httpx
+
+    from radar_dp.site import main
+    shutil.copy("config.yaml", tmp_path / "config.yaml")
+    (tmp_path / "data").mkdir()
+    shutil.copy("data/prazos.yaml", tmp_path / "data" / "prazos.yaml")
+    salvar(boletim(date(2026, 12, 4)), tmp_path / "data" / "boletins")
+    monkeypatch.setattr(httpx.Client, "send", lambda *a, **k: (_ for _ in ()).throw(AssertionError("rede")))
+    assert main(["--raiz", str(tmp_path)]) == 0
+    assert (tmp_path / "site_src" / "index.md").exists()
+    assert (tmp_path / "site_src" / "api" / "feriados.json").exists()
+    assert (tmp_path / "site_src" / "prazos.md").exists()

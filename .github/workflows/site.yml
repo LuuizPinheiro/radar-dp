@@ -1,0 +1,55 @@
+name: Site
+
+# Remonta o site quando os prazos mudam (ex.: pela Claudinha no Telegram).
+# Não coleta nem envia boletim. Grupo de concorrência próprio: nunca derruba o "Boletim diário".
+on:
+  push:
+    branches: [main]
+    paths: [data/prazos.yaml]
+  workflow_dispatch:
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -e .
+
+      - name: Gerar páginas
+        run: python -m radar_dp.site
+
+      - name: Montar o site
+        run: mkdocs build --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

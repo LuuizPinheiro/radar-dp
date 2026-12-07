@@ -1,9 +1,13 @@
 """Gera as páginas Markdown do site (MkDocs) a partir dos boletins salvos e das regras de prazos."""
 from __future__ import annotations
 
+import argparse
 import json
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import holidays
 from pathlib import Path
 
 from radar_dp.boletim import _datas_salvas, _md_escape, carregar, formatar_markdown
@@ -16,6 +20,7 @@ log = logging.getLogger("radar_dp")
 MESES_CALENDARIO = 6
 BOLETINS_API = 30   # boletins no api/boletins.json
 DIAS_API_PRAZOS = 60
+ANOS_API_FERIADOS = 3  # além do ano corrente
 AJUSTES = {
     "antecipa": "em dia não útil, antecipa para o dia útil anterior",
     "prorroga": "em dia não útil, prorroga para o próximo dia útil",
@@ -47,6 +52,7 @@ def gerar_site(pasta_boletins: Path, pasta_site: Path, regras_path: Path | None 
 
     hoje = hoje or date.today()
     _gerar_api_boletins(pasta_boletins, pasta_site, datas, hoje)
+    _gerar_api_feriados(pasta_site, hoje)
     if regras_path is not None:
         _gerar_prazos(Path(regras_path), pasta_site, cal or Calendario(), hoje)
 
@@ -71,6 +77,13 @@ def _gerar_api_boletins(pasta_boletins: Path, pasta_site: Path, datas: list[date
             "prazos": [a.to_dict() for a in b.prazos],
         })
     _gravar_json(pasta_site / "api" / "boletins.json", {"gerado_em": hoje.isoformat(), "boletins": boletins})
+
+
+def _gerar_api_feriados(pasta_site: Path, hoje: date) -> None:
+    """Feriados nacionais (os mesmos do Calendario) para o bot calcular vencimentos."""
+    anos = range(hoje.year, hoje.year + ANOS_API_FERIADOS + 1)
+    nacionais = sorted(d.isoformat() for ano in anos for d in holidays.Brazil(years=ano))
+    _gravar_json(pasta_site / "api" / "feriados.json", {"gerado_em": hoje.isoformat(), "nacionais": nacionais})
 
 
 def _gerar_api_prazos(regras: list[Regra], pasta_site: Path, cal: Calendario, hoje: date) -> None:
@@ -190,3 +203,27 @@ def _revisao_md(regras: list[Regra], cal: Calendario, hoje: date) -> str:
                     proximos = "nenhum nos próximos meses"
             linhas += [f"- **Próximos vencimentos:** {proximos}", ""]
     return "\n".join(linhas)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Só remonta o site (workflow "Site"): não coleta nem envia boletim."""
+    from radar_dp.config import carregar_config
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    parser = argparse.ArgumentParser(description="Gera as páginas do site a partir dos dados salvos.")
+    parser.add_argument("--raiz", type=Path, default=Path("."))
+    args = parser.parse_args(argv)
+    config = carregar_config(args.raiz / "config.yaml")
+    try:
+        cal = Calendario(config.uf, config.feriados_locais)
+    except ValueError as erro:
+        log.error("Feriados locais ignorados: %s", erro)
+        cal = Calendario(config.uf)
+    hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    gerar_site(args.raiz / "data" / "boletins", args.raiz / "site_src",
+               regras_path=args.raiz / "data" / "prazos.yaml", cal=cal, hoje=hoje)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
