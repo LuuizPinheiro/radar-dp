@@ -53,3 +53,18 @@ def test_antecedencia_invalida_usa_padrao(tmp_path):
     dados["prazos"] = {"antecedencia": ["três"], "feriados_locais": []}
     (tmp_path / "c.yaml").write_text(yaml.safe_dump(dados, allow_unicode=True), encoding="utf-8")
     assert carregar_config(tmp_path / "c.yaml").prazos_antecedencia == [3, 1, 0]
+
+
+def test_config_le_acervo():
+    c = carregar_config(Path("config.yaml"))
+    assert len(c.acervo_normas) > 15
+    assert c.acervo_normas[0].apelido == "CLT"
+    cf = next(n for n in c.acervo_normas if n.apelido == "CF")
+    assert cf.caminho == "constituicao.md" and cf.artigos == (7, 11)
+    assert {p.caminho for p in c.acervo_pastas} == {"jurisprudencia/tst/sumulas",
+                                                   "jurisprudencia/tst/orientacoes-jurisprudenciais"}
+    assert c.acervo_repositorio == "https://github.com/ctresb/leis.git"
+
+
+def test_modelo_gemini_atualizado():
+    assert carregar_config(Path("config.yaml")).provedores[0].modelo == "gemini-3.5-flash-lite"

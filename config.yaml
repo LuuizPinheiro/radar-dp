@@ -89,6 +89,35 @@ fontes:
 ia:
   provedores:
     - nome: gemini
-      modelo: gemini-2.5-flash
+      modelo: gemini-3.5-flash-lite  # gemini-2.5-flash foi descontinuado
     - nome: groq
       modelo: llama-3.3-70b-versatile
+
+# Acervo para o bot de perguntas: normas do ctresb/leis (MIT, de João Davi).
+# Só estes caminhos são baixados (sparse checkout); caminhos conferidos em 07/12/2026.
+# Ausentes no acervo nessa data: Decreto 3.048/1999, Portaria MTP 671/2021, IN RFB 2.237/2024.
+acervo:
+  repositorio: https://github.com/ctresb/leis.git
+  normas:
+    - {apelido: CLT, caminho: federal/decretos-lei/1943/del-5452-1943-05-01.md}
+    - {apelido: CF, caminho: constituicao.md, artigos: [7, 11]}
+    - {apelido: Lei do FGTS, caminho: federal/leis-ordinarias/1990/lei-8036-1990-05-11.md}
+    - {apelido: Lei de Custeio da Previdência, caminho: federal/leis-ordinarias/1991/lei-8212-1991-07-24.md}
+    - {apelido: Lei de Benefícios da Previdência, caminho: federal/leis-ordinarias/1991/lei-8213-1991-07-24.md}
+    - {apelido: Lei do 13º, caminho: federal/leis-ordinarias/1962/lei-4090-1962-07-13.md}
+    - {apelido: Lei do 13º (parcelas), caminho: federal/leis-ordinarias/1965/lei-4749-1965-08-12.md}
+    - {apelido: Lei do DSR, caminho: federal/leis-ordinarias/1949/lei-605-1949-01-05.md}
+    - {apelido: Lei do Vale-Transporte, caminho: federal/leis-ordinarias/1985/lei-7418-1985-12-16.md}
+    - {apelido: Lei do Seguro-Desemprego, caminho: federal/leis-ordinarias/1990/lei-7998-1990-01-11.md}
+    - {apelido: Lei da PLR, caminho: federal/leis-ordinarias/2000/lei-10101-2000-12-19.md}
+    - {apelido: Lei da Empresa Cidadã, caminho: federal/leis-ordinarias/2008/lei-11770-2008-09-09.md}
+    - {apelido: Lei do Aviso Prévio, caminho: federal/leis-ordinarias/2011/lei-12506-2011-10-11.md}
+    - {apelido: LGPD, caminho: federal/leis-ordinarias/2018/lei-13709-2018-08-14.md}
+    - {apelido: Lei da Igualdade Salarial, caminho: federal/leis-ordinarias/2023/lei-14611-2023-07-03.md}
+    - {apelido: Decreto da Igualdade Salarial, caminho: federal/decretos/2023/dec-11795-2023-11-23.md}
+    - {apelido: Lei das Cooperativas, caminho: federal/leis-ordinarias/1971/lei-5764-1971-12-16.md}
+    - {apelido: Lei das Cooperativas de Crédito, caminho: federal/leis-complementares/2009/lcp-130-2009-04-17.md}
+    - {apelido: Lei do Doméstico, caminho: federal/leis-complementares/2015/lcp-150-2015-06-01.md}
+  pastas:
+    - {apelido: TST, caminho: jurisprudencia/tst/sumulas}
+    - {apelido: TST, caminho: jurisprudencia/tst/orientacoes-jurisprudenciais}

@@ -26,6 +26,19 @@ class ProvedorConfig:
 
 
 @dataclass(frozen=True)
+class NormaAcervo:
+    apelido: str
+    caminho: str  # relativo à raiz do ctresb/leis
+    artigos: tuple[int, int] | None = None  # ex.: CF só arts. 7 a 11
+
+
+@dataclass(frozen=True)
+class PastaAcervo:
+    apelido: str
+    caminho: str  # pasta com um documento por arquivo (súmulas, OJs)
+
+
+@dataclass(frozen=True)
 class Config:
     uf: str
     municipio: str
@@ -38,6 +51,9 @@ class Config:
     assistente: str = ""
     prazos_antecedencia: list[int] = field(default_factory=lambda: [3, 1, 0])
     feriados_locais: list[str] = field(default_factory=list)
+    acervo_repositorio: str = ""
+    acervo_normas: list[NormaAcervo] = field(default_factory=list)
+    acervo_pastas: list[PastaAcervo] = field(default_factory=list)
 
 
 ANTECEDENCIA_PADRAO = [3, 1, 0]
@@ -59,6 +75,7 @@ def carregar_config(caminho: Path) -> Config:
     dados = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
     perfil = dados["perfil"]
     prazos = dados.get("prazos") or {}
+    acervo = dados.get("acervo") or {}
     return Config(
         uf=perfil["uf"],
         municipio=perfil["municipio"],
@@ -74,6 +91,13 @@ def carregar_config(caminho: Path) -> Config:
         assistente=dados.get("assistente", "") or "",
         prazos_antecedencia=_antecedencia(prazos.get("antecedencia")),
         feriados_locais=[str(f) for f in prazos.get("feriados_locais", []) or []],
+        acervo_repositorio=str(acervo.get("repositorio") or ""),
+        acervo_normas=[
+            NormaAcervo(str(n["apelido"]), str(n["caminho"]),
+                        (int(n["artigos"][0]), int(n["artigos"][1])) if n.get("artigos") else None)
+            for n in acervo.get("normas", []) or []
+        ],
+        acervo_pastas=[PastaAcervo(str(x["apelido"]), str(x["caminho"])) for x in acervo.get("pastas", []) or []],
     )
 
 
