@@ -1,0 +1,117 @@
+# Calendário de prazos do Radar DP — escopo: governo + empregador.
+#
+# Regra de ouro: nenhum prazo entra sem base legal e link oficial.
+# Toda regra começa com `validado: false` e NÃO gera alerta até ser conferida
+# (veja a página "Prazos em revisão" do site). Depois de conferir na fonte,
+# troque para `validado: true`.
+#
+# Tipos: mensal_dia (dia), mensal_n_dia_util (n), mensal_ultimo_dia_util,
+#        anual (mes, dia), datas (lista AAAA-MM-DD), informativo (sem data).
+# ajuste: antecipa | prorroga | nenhum (quando a data cai em dia não útil)
+# dias_uteis: nacional (seg–sex sem feriados nacionais) | salario (seg–sáb sem feriados nacionais)
+# Levantamento das fontes: 07/12/2026.
+
+# ---------------------------------------------------------------- Governo
+- id: esocial-periodicos
+  obrigacao: "eSocial: eventos periódicos e fechamento da folha (S-1200 a S-1299)"
+  esfera: governo
+  tipo: mensal_dia
+  parametros: {dia: 15}
+  ajuste: antecipa
+  dias_uteis: nacional
+  base_legal: "Manual de Orientação do eSocial (MOS S-1.3); decisão do Comitê Gestor do eSocial"
+  link: "https://www.gov.br/esocial/pt-br/noticias/comite-gestor-confirma-que-havera-mudanca-no-prazo-de-envio-do-fechamento-de-folha"
+  observacao: "Conferir no MOS vigente se o dia 15 antecipa quando não há expediente bancário."
+  validado: false
+
+- id: fgts-digital
+  obrigacao: "FGTS Digital: recolhimento mensal"
+  esfera: governo
+  tipo: mensal_dia
+  parametros: {dia: 20}
+  ajuste: antecipa
+  dias_uteis: nacional
+  base_legal: "Lei 8.036/1990, art. 15, na redação da Lei 14.438/2022"
+  link: "https://www.gov.br/esocial/pt-br/noticias/vem-ai-o-fgts-digital"
+  validado: true
+
+- id: dctfweb
+  obrigacao: "DCTFWeb mensal: entrega da declaração"
+  esfera: governo
+  tipo: mensal_ultimo_dia_util
+  ajuste: nenhum
+  dias_uteis: nacional
+  base_legal: "IN RFB 2.237/2024, na redação da IN RFB 2.248/2025"
+  link: "https://www.gov.br/pt-br/servicos/declarar-debitos-e-creditos-previdenciarios-e-de-outras-entidades-e-fundos"
+  observacao: "Em dezembro o cálculo dá 31/12; conferir se a Receita considera esse dia útil (não há expediente bancário)."
+  validado: false
+
+- id: darf-contribuicoes
+  obrigacao: "DARF das contribuições previdenciárias (DCTFWeb): pagamento"
+  esfera: governo
+  tipo: mensal_dia
+  parametros: {dia: 20}
+  ajuste: antecipa
+  dias_uteis: nacional
+  base_legal: "Lei 8.212/1991, art. 30, I, \"b\""
+  link: "https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm"
+  observacao: "Conferir na lei se a regra é antecipar ou prorrogar quando não há expediente bancário no dia 20."
+  validado: false
+
+- id: transparencia-salarial
+  obrigacao: "Relatório de Transparência Salarial (empresas com 100+ empregados): publicação"
+  esfera: governo
+  tipo: datas
+  parametros: {datas: []}
+  ajuste: nenhum
+  dias_uteis: nacional
+  base_legal: "Lei 14.611/2023; Decreto 11.795/2023, art. 2º, § 4º; Portaria MTE 3.714/2023, art. 5º"
+  link: "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/igualdade-salarial"
+  observacao: "Publicação em março e setembro; as datas exatas saem em ato do MTE a cada semestre. Cadastrar quando forem publicadas."
+  validado: false
+
+# ------------------------------------------------------------- Empregador
+- id: salario
+  obrigacao: "Pagamento do salário mensal"
+  esfera: empregador
+  tipo: mensal_n_dia_util
+  parametros: {n: 6}
+  ajuste: nenhum
+  dias_uteis: salario
+  base_legal: "CLT, art. 459, § 1º (sábado conta como dia útil, conforme orientação do MTE)"
+  link: "https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm"
+  observacao: "Conferir a IN MTP 2/2021 sobre o sábado."
+  validado: true
+
+- id: decimo-terceiro-1
+  obrigacao: "13º salário: 1ª parcela"
+  esfera: empregador
+  tipo: anual
+  parametros: {mes: 11, dia: 30}
+  ajuste: antecipa
+  dias_uteis: nacional
+  base_legal: "Lei 4.749/1965, art. 2º"
+  link: "https://www.planalto.gov.br/ccivil_03/leis/l4749.htm"
+  validado: false
+
+- id: decimo-terceiro-2
+  obrigacao: "13º salário: 2ª parcela"
+  esfera: empregador
+  tipo: anual
+  parametros: {mes: 12, dia: 20}
+  ajuste: antecipa
+  dias_uteis: nacional
+  base_legal: "Lei 4.749/1965, art. 1º"
+  link: "https://www.planalto.gov.br/ccivil_03/leis/l4749.htm"
+  validado: false
+
+- id: vale-transporte-entrega
+  obrigacao: "Vale-transporte: entrega"
+  esfera: empregador
+  tipo: mensal_n_dia_util
+  parametros: {n: 5}
+  ajuste: nenhum
+  dias_uteis: salario
+  base_legal: "Lei 7.418/1985, art. 4º"
+  link: "https://www.planalto.gov.br/ccivil_03/leis/l7418.htm"
+  validado: true
