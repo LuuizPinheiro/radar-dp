@@ -1,11 +1,16 @@
+import { tratarBotao } from "./gerenciar";
 import { cmdHoje, cmdPrazos, textoAjuda } from "./comandos";
 import { primeiraVez } from "./memoria";
 import { responderPergunta } from "./pergunta";
 import { AVISO_DADOS, autorizado, idsAutorizados, temDadoPessoal } from "./seguranca";
-import { enviar } from "./telegram";
+import { enviar, responderBotao } from "./telegram";
 import type { Env } from "./tipos";
 
-type Update = { update_id?: number; message?: { chat?: { id?: number }; text?: string } };
+type Update = {
+  update_id?: number;
+  message?: { chat?: { id?: number }; text?: string };
+  callback_query?: { id?: string; data?: string; message?: { chat?: { id?: number; type?: string } } };
+};
 
 function comando(texto: string): string | null {
   const m = texto.trim().match(/^\/([a-z]+)(?:@\w+)?(?:\s|$)/i);
@@ -40,9 +45,9 @@ export async function tratarMensagem(env: Env, chatId: number, texto: string): P
 
 export const AVISO_ERRO = "😕 Tive um erro ao responder. Tente de novo em instantes.";
 
-async function processar(env: Env, chatId: number, texto: string): Promise<void> {
+async function processar(env: Env, chatId: number, trabalho: () => Promise<void>): Promise<void> {
   try {
-    await tratarMensagem(env, chatId, texto);
+    await trabalho();
   } catch (erro) {
     console.error("falha ao tratar mensagem:", erro instanceof Error ? erro.message.slice(0, 120) : "erro");
     try {
@@ -69,9 +74,26 @@ export default {
     } catch {
       return new Response("ok");
     }
+    if (typeof update.update_id !== "number") return new Response("ok");
+
+    const botao = update.callback_query;
+    if (botao && typeof botao.id === "string") {
+      const chatBotao = botao.message?.chat?.id;
+      // Botões só valem em conversa privada com chat autorizado; os demais só perdem o "carregando".
+      if (typeof chatBotao !== "number" || botao.message?.chat?.type !== "private" || !autorizado(chatBotao, env)) {
+        ctx.waitUntil(responderBotao(env, botao.id));
+        return new Response("ok");
+      }
+      if (!(await primeiraVez(env.DB, update.update_id))) return new Response("ok");
+      const callbackId = botao.id;
+      const dados = botao.data ?? "";
+      ctx.waitUntil(processar(env, chatBotao, () => tratarBotao(env, chatBotao, callbackId, dados)));
+      return new Response("ok");
+    }
+
     const chatId = update.message?.chat?.id;
     const texto = update.message?.text;
-    if (typeof update.update_id !== "number" || typeof chatId !== "number" || typeof texto !== "string") {
+    if (typeof chatId !== "number" || typeof texto !== "string") {
       return new Response("ok");
     }
     if (!autorizado(chatId, env)) {
@@ -86,7 +108,7 @@ export default {
 
     // Responde 200 na hora e trabalha em segundo plano: a IA pode levar dezenas de segundos,
     // e o update já foi marcado como visto (um reenvio do Telegram seria descartado).
-    ctx.waitUntil(processar(env, chatId, texto));
+    ctx.waitUntil(processar(env, chatId, () => tratarMensagem(env, chatId, texto)));
     return new Response("ok");
   },
 };

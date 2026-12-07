@@ -74,3 +74,20 @@ export async function rodar(req: Request, env: Env): Promise<Response> {
   await Promise.all(pendentes.splice(0));
   return r;
 }
+
+/** Toque num botão (callback_query) vindo de `chat` (privado por padrão). */
+export function requisicaoBotao(dados: string, opcoes: { chat?: number; tipo?: string; updateId?: number } = {}) {
+  const corpo = {
+    update_id: opcoes.updateId ?? updateId++,
+    callback_query: {
+      id: `cb${updateId}`,
+      data: dados,
+      message: { message_id: 9, chat: { id: opcoes.chat ?? CHAT, type: opcoes.tipo ?? "private" } },
+    },
+  };
+  return new Request("https://bot.test/telegram", {
+    method: "POST",
+    headers: { "X-Telegram-Bot-Api-Secret-Token": "segredo", "content-type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
+}

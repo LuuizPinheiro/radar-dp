@@ -56,15 +56,42 @@ export function textoPuro(html: string): string {
     .replace(/&amp;/g, "&");
 }
 
-export async function enviar(env: Env, chatId: number, html: string): Promise<void> {
-  for (const parte of quebrar(html)) {
-    const base = { chat_id: chatId, disable_web_page_preview: true };
+export type Botao = { texto: string; dados: string };
+
+const MAX_DADOS = 64; // limite do Telegram para callback_data, em bytes
+
+function tecladoInline(teclado: Botao[][]) {
+  return {
+    inline_keyboard: teclado.map((linha) =>
+      linha.map((b) => {
+        if (new TextEncoder().encode(b.dados).length > MAX_DADOS) throw new Error(`dados de botão acima de ${MAX_DADOS} bytes`);
+        return { text: b.texto, callback_data: b.dados };
+      }),
+    ),
+  };
+}
+
+/** Envia HTML (quebrado em partes); o teclado, se houver, vai na última parte. */
+export async function enviar(env: Env, chatId: number, html: string, teclado?: Botao[][]): Promise<void> {
+  const marcacao = teclado ? { reply_markup: tecladoInline(teclado) } : {};
+  const partes = quebrar(html);
+  for (const [i, parte] of partes.entries()) {
+    const base = { chat_id: chatId, disable_web_page_preview: true, ...(i === partes.length - 1 ? marcacao : {}) };
     try {
       await chamar(env, "sendMessage", { ...base, text: parte, parse_mode: "HTML" });
     } catch (erro) {
       if (!(erro instanceof ErroTelegram) || erro.status !== 400) throw erro;
       await chamar(env, "sendMessage", { ...base, text: textoPuro(parte) });
     }
+  }
+}
+
+/** Tira o "carregando" do botão tocado; falha aqui é só cosmética. */
+export async function responderBotao(env: Env, callbackId: string, aviso?: string): Promise<void> {
+  try {
+    await chamar(env, "answerCallbackQuery", { callback_query_id: callbackId, ...(aviso ? { text: aviso } : {}) });
+  } catch {
+    // ignorado
   }
 }
 
