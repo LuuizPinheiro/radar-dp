@@ -9,6 +9,8 @@ export interface Env {
   WEBHOOK_SECRET: string;
   GEMINI_API_KEY?: string;
   GROQ_API_KEY?: string;
+  GH_TOKEN?: string; // fine-grained, Contents: Read and write, só o repositório do projeto
+  GH_REPO: string;
 }
 
 export const RODAPE = "Informativo, não substitui a publicação oficial nem orientação jurídica.";

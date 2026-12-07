@@ -14,6 +14,7 @@ SITE_URL = "https://luuizpinheiro.github.io/radar-dp/"
 ASSISTENTE = "Claudinha do RH"
 GEMINI_MODELO = "gemini-3.5-flash-lite"
 GROQ_MODELO = "llama-3.3-70b-versatile"
+GH_REPO = "LuuizPinheiro/radar-dp"
 
 # Segredos (npx wrangler secret put NOME):
 #   TELEGRAM_TOKEN     token do bot (BotFather)
@@ -21,3 +22,4 @@ GROQ_MODELO = "llama-3.3-70b-versatile"
 #   WEBHOOK_SECRET     texto aleatório; o mesmo vai no setWebhook (secret_token)
 #   GEMINI_API_KEY     chave do Google AI Studio
 #   GROQ_API_KEY       chave do Groq (reserva)
+#   GH_TOKEN           token do GitHub (Contents: Read and write, só este repositório) para /gerenciar

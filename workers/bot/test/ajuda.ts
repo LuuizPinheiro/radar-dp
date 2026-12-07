@@ -17,6 +17,8 @@ export function criarEnv(extra: Partial<Env> = {}, sql = ""): Env {
     WEBHOOK_SECRET: "segredo",
     GEMINI_API_KEY: "gk",
     GROQ_API_KEY: "qk",
+    GH_TOKEN: "ght",
+    GH_REPO: "dono/repo",
     ...extra,
   };
 }
