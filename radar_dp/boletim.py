@@ -7,15 +7,42 @@ from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
-from radar_dp.modelos import Boletim, ItemResumido
+from radar_dp.modelos import AlertaPrazo, Boletim, ItemResumido
 
 RODAPE = "Informativo, não substitui a publicação oficial nem orientação jurídica."
 SEM_NOVIDADES = "Sem novidades relevantes hoje."
 LIMITE_TELEGRAM = 4096
+TITULO_PRAZOS = "⏰ Prazos próximos"
 
 
 def _br(d: date) -> str:
     return d.strftime("%d/%m/%Y")
+
+
+def _dm(d: date) -> str:
+    return d.strftime("%d/%m")
+
+
+def _contagem_prazo(a: AlertaPrazo) -> str:
+    if a.dias_uteis == 0:
+        return "hoje"
+    if a.dias_uteis == 1:
+        return "amanhã (próximo dia útil)"
+    return f"em {a.dias_uteis} dias úteis"
+
+
+def _feriado_local(a: AlertaPrazo) -> str:
+    return f"📌 Feriado local: deixe pronto até {_dm(a.limite_pratico)}."
+
+
+def _prazo_telegram(a: AlertaPrazo) -> str:
+    linhas = [
+        f"• <b>{escape(a.obrigacao)}</b>: vence {_dm(a.vencimento)} ({_contagem_prazo(a)})",
+        f'<i>Base legal: {escape(a.base_legal)}</i> · <a href="{escape(a.link)}">fonte</a>',
+    ]
+    if a.limite_pratico != a.vencimento:
+        linhas.append(escape(_feriado_local(a)))
+    return "\n".join(linhas)
 
 
 # ---------- persistência ----------
@@ -131,6 +158,9 @@ def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM, site_url: str =
     folga = limite - len(cabecalho) - 2
 
     blocos: list[str] = []
+    for posicao, alerta in enumerate(b.prazos):
+        prefixo = f"{SEPARADOR}\n⏰ <b>Prazos próximos</b>\n\n" if posicao == 0 else ""
+        blocos.append(prefixo + _prazo_telegram(alerta))
     for fonte, numerados in _agrupar(b.itens):
         titulo_grupo = f"{SEPARADOR}\n{_icone(fonte)} <b>{escape(_nome_fonte(fonte))}</b>"
         for posicao, (numero, ir) in enumerate(numerados):
@@ -245,12 +275,21 @@ def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tupl
     if b.semana:
         qtd += " + resumo da semana"
     assunto = f"Radar DP — {_br(b.data)} ({qtd})"
+    if b.prazos:
+        assunto += f" · ⏰ {len(b.prazos)} prazo" + ("s" if len(b.prazos) != 1 else "")
     resumo_topo = (f"{_contagem(n)} em {len(grupos)} fonte" + ("s" if len(grupos) != 1 else "")) if n else SEM_NOVIDADES
 
     # texto puro (para clientes sem HTML)
     linhas = [_saudacao(assistente) + " com as novidades de hoje.", ""] if assistente else []
     linhas += [f"RADAR DP — {_br(b.data)}", resumo_topo, ""]
     linhas += [f"AVISO: {a}" for a in b.avisos]
+    if b.prazos:
+        linhas += ["", TITULO_PRAZOS.upper(), "-" * len(TITULO_PRAZOS)]
+        for a in b.prazos:
+            linhas.append(f"* {a.obrigacao}: vence {_dm(a.vencimento)} ({_contagem_prazo(a)})")
+            if a.limite_pratico != a.vencimento:
+                linhas.append(f"  {_feriado_local(a)}")
+            linhas.append(f"  Base legal: {a.base_legal} — {a.link}")
     for fonte, numerados in grupos:
         linhas += ["", _nome_fonte(fonte).upper(), "-" * len(_nome_fonte(fonte))]
         for numero, ir in numerados:
@@ -286,6 +325,21 @@ def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tupl
         corpo.append(
             '<tr><td style="padding:0 24px 12px"><div style="background:#fff4e5;border-left:4px solid #f59e0b;'
             f'padding:8px 12px;font-size:13px;color:#7a4b00">⚠️ {escape(a)}</div></td></tr>'
+        )
+    if b.prazos:
+        itens_prazo = "".join(
+            '<li style="margin:6px 0">'
+            f"<b>{escape(a.obrigacao)}</b>: vence {_dm(a.vencimento)} ({_contagem_prazo(a)})"
+            + (f'<br><span style="color:#b45309">{escape(_feriado_local(a))}</span>' if a.limite_pratico != a.vencimento else "")
+            + f'<br><span style="font-size:12px;color:#6b5a2a">Base legal: {escape(a.base_legal)} · '
+            f'<a href="{escape(a.link)}" style="color:#6b5a2a">fonte oficial</a></span></li>'
+            for a in b.prazos
+        )
+        corpo.append(
+            '<tr><td style="padding:0 24px 12px"><div style="background:#fff8e1;border-left:4px solid #f59e0b;'
+            'padding:10px 14px;font-size:14px;color:#3e2f00">'
+            f'<div style="font-size:16px;font-weight:bold">{TITULO_PRAZOS}</div>'
+            f'<ul style="margin:6px 0 0;padding-left:18px;line-height:1.45">{itens_prazo}</ul></div></td></tr>'
         )
     if not grupos:
         corpo.append(f'<tr><td style="padding:16px 24px;font-size:15px;color:#37474f">{SEM_NOVIDADES}</td></tr>')
@@ -353,6 +407,13 @@ def _md_escape(texto: str) -> str:
 
 def formatar_markdown(b: Boletim) -> str:
     linhas = [f"# Boletim de {_br(b.data)}", ""]
+    if b.prazos:
+        linhas += [f"## {TITULO_PRAZOS}", ""]
+        for a in b.prazos:
+            extra = f" {_feriado_local(a)}" if a.limite_pratico != a.vencimento else ""
+            linhas.append(f"- **{_md_escape(a.obrigacao)}**: vence {_dm(a.vencimento)} ({_contagem_prazo(a)}).{extra} "
+                          f"Base legal: [{_md_escape(a.base_legal)}]({a.link})")
+        linhas.append("")
     if not b.itens:
         linhas += [SEM_NOVIDADES, ""]
     for ir in b.itens:

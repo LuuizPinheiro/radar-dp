@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, timedelta
+from html import escape
 
 from radar_dp.boletim import (RODAPE, SEM_NOVIDADES, carregar, formatar_email, formatar_markdown,
                               formatar_telegram, salvar, ultimo_salvo)
@@ -184,3 +185,62 @@ def test_semana_grande_divide_sem_quebrar_html():
     for p in partes:
         assert p.count("<a ") == p.count("</a>") and p.count("<b>") == p.count("</b>")
         assert not re.search(r"&(?!amp;|lt;|gt;|quot;|#x27;)", p)
+
+
+# ---------- prazos ----------
+from radar_dp.modelos import AlertaPrazo  # noqa: E402
+
+
+def alerta(**k):
+    base = {"obrigacao": "FGTS Digital", "vencimento": D, "limite_pratico": D, "dias_uteis": 0,
+            "base_legal": "Lei 8.036/1990", "link": "https://gov.br/x"}
+    return AlertaPrazo(**(base | k))
+
+
+def test_telegram_mostra_prazos_antes_das_noticias():
+    msg = "".join(formatar_telegram(Boletim(D, [ir()], [], prazos=[alerta()])))
+    assert "⏰ <b>Prazos próximos</b>" in msg
+    assert msg.index("⏰") < msg.index(escape(ir().item.titulo))
+    assert "vence " + D.strftime("%d/%m") + " (hoje)" in msg and 'href="https://gov.br/x"' in msg
+    assert "Base legal: Lei 8.036/1990" in msg
+
+
+def test_contagem_e_feriado_local():
+    msg = "".join(formatar_telegram(Boletim(D, [], [], prazos=[
+        alerta(dias_uteis=1),
+        alerta(obrigacao="DCTFWeb", dias_uteis=3, limite_pratico=D - timedelta(days=1))])))
+    assert "amanhã (próximo dia útil)" in msg and "em 3 dias úteis" in msg
+    assert "📌 Feriado local: deixe pronto até " + (D - timedelta(days=1)).strftime("%d/%m") in msg
+
+
+def test_prazo_escapa_html():
+    msg = "".join(formatar_telegram(Boletim(D, [], [], prazos=[alerta(obrigacao="A <b> & B")])))
+    assert "A &lt;b&gt; &amp; B" in msg
+
+
+def test_telegram_muitos_prazos_respeita_limite():
+    prazos = [alerta(obrigacao=f"Obrigação {i} " + "x" * 300) for i in range(30)]
+    partes = formatar_telegram(Boletim(D, [ir()], [], prazos=prazos))
+    assert all(len(p) <= 4096 for p in partes)
+    assert sum(p.count("Obrigação ") for p in partes) == 30
+
+
+def test_email_assunto_e_caixa_de_prazos():
+    assunto, texto, html = formatar_email(Boletim(D, [], [], prazos=[alerta(), alerta(obrigacao="DCTFWeb")]))
+    assert "⏰ 2 prazos" in assunto and "#fff8e1" in html and "FGTS Digital" in texto
+    assert "PRAZOS PRÓXIMOS" in texto and 'href="https://gov.br/x"' in html
+    assunto1, _, _ = formatar_email(Boletim(D, [], [], prazos=[alerta()]))
+    assert assunto1.endswith("⏰ 1 prazo")
+
+
+def test_markdown_tem_secao_de_prazos():
+    md = formatar_markdown(Boletim(D, [ir()], [], prazos=[alerta(obrigacao="Prazo [x]")]))
+    assert "## ⏰ Prazos próximos" in md and r"Prazo \[x\]" in md and "(https://gov.br/x)" in md
+    assert md.index("Prazos próximos") < md.index("## [")
+
+
+def test_sem_prazos_nada_muda():
+    b = Boletim(D, [ir()], [])
+    assert "⏰" not in "".join(formatar_telegram(b))
+    assunto, texto, html = formatar_email(b)
+    assert "⏰" not in assunto + texto + html and "⏰" not in formatar_markdown(b)
