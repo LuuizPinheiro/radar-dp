@@ -82,7 +82,9 @@ e todas as novidades de segunda a domingo.
 As regras ficam em [`data/prazos.yaml`](data/prazos.yaml) (escopo: governo + empregador).
 Cada uma tem base legal e link oficial. Prazos de processos e reclamatórias ficam de fora.
 
-- **Validar uma regra:** abra a página **Prazos em revisão** do site. Ela mostra a regra, a
+- **Validar, criar, corrigir ou remover pelo Telegram:** mande `/gerenciar` para a Claudinha
+  (veja [Gerenciar prazos pelo Telegram](#gerenciar-prazos-pelo-telegram)). Não precisa abrir o GitHub.
+- **Validar pelo GitHub:** abra a página **Prazos em revisão** do site. Ela mostra a regra, a
   fonte e os próximos 3 vencimentos calculados. Confira na fonte oficial e troque
   `validado: false` para `validado: true` no YAML. **Só regras validadas geram alerta.**
 - **Alertas:** no boletim do dia, na seção "⏰ Prazos próximos", 3 dias úteis antes, 1 dia útil
@@ -165,6 +167,53 @@ D1, atualizado todo domingo pelo workflow **Acervo**.
 - Mensagens com CPF ou PIS são recusadas.
 - Só os chats autorizados recebem resposta.
 - A conversa guarda apenas as 3 últimas trocas, identificadas por um hash do chat.
+
+### Gerenciar prazos pelo Telegram
+
+Com `/gerenciar`, qualquer chat autorizado valida, cria, corrige ou remove prazos conversando com
+a Claudinha, com botões e uma pergunta por vez. Cada mudança vira um commit em
+`data/prazos.yaml` (mensagem `prazos: … (via Telegram)`), então o histórico fica no GitHub. O
+workflow **Site** remonta o site em uns 2 minutos, e o boletim do dia seguinte já usa a mudança.
+
+- **Validar pendentes:** mostra uma regra por vez, com base legal, link e os próximos 3
+  vencimentos. "Está certo" marca `validado: true`. Se a regra tiver observação, ela pergunta
+  se a observação ainda vale.
+- **Novo prazo:** pergunta a obrigação, se é do governo ou do empregador, a frequência, o dia, a
+  base legal, o link oficial e uma observação opcional. No fim, mostra um resumo com as
+  próximas datas e só grava depois do "Salvar". **Prazo criado pelo Telegram já entra
+  validado** e passa a gerar alerta.
+- **Corrigir:** refaz as mesmas perguntas mostrando o valor atual, com um botão **Manter**.
+  Salvar uma correção também valida a regra.
+- **Remover:** pede confirmação antes de apagar.
+- `/cancelar` sai a qualquer momento sem gravar nada. Uma conversa parada por 30 minutos expira.
+
+**Instalação** (uma vez, depois do bot já funcionando):
+
+1. No GitHub, crie um token em **Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens**: em **Repository access** escolha só o repositório `radar-dp`; em
+   **Permissions**, **Contents: Read and write**. Escolha uma validade longa e anote a data
+   para renovar.
+
+2. Cadastre o token no Worker. Use o `|`: colar direto no prompt do wrangler pode grudar
+   caracteres invisíveis no valor.
+
+   ```powershell
+   cd workers\bot
+   $v = Read-Host "Token do GitHub"
+   $v | npx wrangler secret put GH_TOKEN
+   ```
+
+3. Se o seu repositório não for `LuuizPinheiro/radar-dp`, troque `GH_REPO` em `[vars]` no
+   `wrangler.toml`.
+
+4. Crie a tabela nova (pode rodar de novo sem problema) e publique:
+
+   ```powershell
+   npx wrangler d1 execute radar-dp --remote --file schema.sql
+   npx wrangler deploy
+   ```
+
+5. No Telegram, mande `/gerenciar`.
 
 ## Desenvolvimento
 

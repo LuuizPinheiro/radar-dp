@@ -29,6 +29,9 @@ No Telegram, a Claudinha do RH responde dúvidas de Departamento Pessoal:
   interno ou de interpretação jurídica. Também não responde assuntos fora do acervo. Nesses
   casos, ela avisa que não encontrou base, em vez de inventar.
 - **Comandos:** `/hoje` (boletim do dia) e `/prazos` (próximos vencimentos).
+- **Calendário de prazos:** com `/gerenciar`, quem é autorizado valida, cria, corrige e remove
+  prazos pela conversa, sem abrir o GitHub. Nada é gravado antes da confirmação, e cada
+  mudança fica registrada no histórico do projeto.
 - **Dados pessoais:** mensagens com CPF ou PIS são recusadas. O bot guarda só as 3 últimas
   perguntas e respostas da conversa, para entender perguntas de continuação.
 
