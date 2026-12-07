@@ -21,7 +21,10 @@ from radar_dp.envio import enviar_email, enviar_telegram
 from radar_dp.filtro import Vistos, prefiltrar
 from radar_dp.fontes import Fonte, coletar_todas, criar_fontes
 from radar_dp.ia import gerar
-from radar_dp.modelos import Boletim
+from radar_dp.modelos import AlertaPrazo, Boletim
+from radar_dp.prazos.calculo import alertas_do_dia
+from radar_dp.prazos.calendario import Calendario
+from radar_dp.prazos.regras import carregar_regras
 from radar_dp.resumo import resumir
 from radar_dp.semanal import eh_dia_util, montar_semana, primeiro_dia_util_da_semana, semana_anterior
 from radar_dp.site import gerar_site
@@ -29,6 +32,7 @@ from radar_dp.site import gerar_site
 log = logging.getLogger("radar_dp")
 
 JANELA_MAXIMA = 7
+AVISO_PRAZOS = "Calendário de prazos indisponível hoje."
 USER_AGENT = "Mozilla/5.0 (compatible; RadarDP/0.1; +https://github.com/)"
 
 
@@ -53,6 +57,14 @@ def _id_chat(chat_id: str) -> str:
     return hashlib.sha256(chat_id.encode()).hexdigest()[:16]
 
 
+def _prazos_do_dia(data: date, raiz: Path, config: Config) -> list[AlertaPrazo]:
+    caminho = raiz / "data" / "prazos.yaml"
+    if not caminho.exists():
+        return []
+    cal = Calendario(config.uf, config.feriados_locais)
+    return alertas_do_dia(carregar_regras(caminho), data, cal, config.prazos_antecedencia)
+
+
 def _montar(data: date, raiz: Path, config: Config, cliente: httpx.Client,
             fontes: list[Fonte], gerar_fn: Callable[[str], str]) -> Boletim:
     pasta = raiz / "data" / "boletins"
@@ -74,6 +86,11 @@ def _montar(data: date, raiz: Path, config: Config, cliente: httpx.Client,
         for aviso in avisos_sem + avisos_res:
             if aviso not in boletim.avisos:
                 boletim.avisos.append(aviso)
+    try:
+        boletim.prazos = _prazos_do_dia(data, raiz, config)
+    except Exception as erro:
+        log.error("Falha no calendário de prazos: %s", type(erro).__name__)
+        boletim.avisos.append(AVISO_PRAZOS)
     salvar(boletim, pasta)
     vistos.marcar(candidatos)
     vistos.salvar()

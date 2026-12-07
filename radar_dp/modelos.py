@@ -47,6 +47,33 @@ class ItemResumido:
         return cls(ItemBruto.from_dict(d["item"]), d["resumo"], d["na_pratica"])
 
 
+@dataclass(frozen=True)
+class AlertaPrazo:
+    """Prazo próximo. `limite_pratico` < `vencimento` só quando o vencimento cai em dia sem expediente local."""
+
+    obrigacao: str
+    vencimento: date
+    limite_pratico: date
+    dias_uteis: int
+    base_legal: str
+    link: str
+
+    def to_dict(self) -> dict:
+        return {
+            "obrigacao": self.obrigacao,
+            "vencimento": self.vencimento.isoformat(),
+            "limite_pratico": self.limite_pratico.isoformat(),
+            "dias_uteis": self.dias_uteis,
+            "base_legal": self.base_legal,
+            "link": self.link,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> AlertaPrazo:
+        return cls(d["obrigacao"], date.fromisoformat(d["vencimento"]), date.fromisoformat(d["limite_pratico"]),
+                   int(d["dias_uteis"]), d["base_legal"], d["link"])
+
+
 @dataclass
 class Boletim:
     data: date
@@ -58,6 +85,7 @@ class Boletim:
     semana: list[ItemResumido] = field(default_factory=list)  # resumo semanal (1º dia útil da semana)
     semana_inicio: date | None = None
     destaques_semana: list[str] = field(default_factory=list)
+    prazos: list[AlertaPrazo] = field(default_factory=list)  # alertas do calendário de prazos
 
     def to_dict(self) -> dict:
         return {
@@ -70,6 +98,7 @@ class Boletim:
             "semana": [i.to_dict() for i in self.semana],
             "semana_inicio": self.semana_inicio.isoformat() if self.semana_inicio else None,
             "destaques_semana": list(self.destaques_semana),
+            "prazos": [a.to_dict() for a in self.prazos],
         }
 
     @classmethod
@@ -84,4 +113,5 @@ class Boletim:
             [ItemResumido.from_dict(i) for i in d.get("semana", [])],
             date.fromisoformat(d["semana_inicio"]) if d.get("semana_inicio") else None,
             list(d.get("destaques_semana", [])),
+            [AlertaPrazo.from_dict(a) for a in d.get("prazos", [])],
         )

@@ -242,3 +242,39 @@ def test_terca_nao_traz_resumo_da_semana(tmp_path, respx_mock):
     fonte = FonteEspia()
     b = rodar(tmp_path, data=date(2026, 12, 8), fonte=fonte)
     assert b.semana == [] and len(fonte.janelas) == 1
+
+
+def _prazos_yaml(tmp_path, conteudo):
+    (tmp_path / "data").mkdir(exist_ok=True)
+    (tmp_path / "data" / "prazos.yaml").write_text(conteudo, encoding="utf-8")
+
+
+def test_montar_inclui_prazos_validados(tmp_path):
+    # D = 07/12/2026 (segunda): regra que vence no dia 7 → alerta "hoje"
+    _prazos_yaml(tmp_path, """
+- id: teste
+  obrigacao: Obrigação teste
+  esfera: governo
+  tipo: mensal_dia
+  parametros: {dia: 7}
+  base_legal: Lei 1
+  link: https://gov.br/x
+  validado: true
+""")
+    b = rodar(tmp_path, enviar=False)
+    assert [a.obrigacao for a in b.prazos] == ["Obrigação teste"]
+    assert carregar(D, tmp_path / "data/boletins").prazos[0].dias_uteis == 0
+
+
+def test_regras_invalidas_viram_aviso(tmp_path):
+    from radar_dp.executar import AVISO_PRAZOS
+    _prazos_yaml(tmp_path, "- id: ruim\n  tipo: semanal\n")
+    b = rodar(tmp_path, enviar=False)
+    assert b.prazos == [] and AVISO_PRAZOS in b.avisos
+    assert carregar(D, tmp_path / "data/boletins") is not None
+
+
+def test_sem_arquivo_de_prazos_sem_aviso(tmp_path):
+    from radar_dp.executar import AVISO_PRAZOS
+    b = rodar(tmp_path, enviar=False)
+    assert b.prazos == [] and AVISO_PRAZOS not in b.avisos

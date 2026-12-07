@@ -29,3 +29,19 @@ def test_config_tem_site_url():
 
 def test_config_tem_assistente():
     assert carregar_config(Path("config.yaml")).assistente == "Claudinha do RH"
+
+
+def test_bloco_prazos_padrao_e_lido(tmp_path):
+    texto = Path("config.yaml").read_text(encoding="utf-8")
+    c = carregar_config(Path("config.yaml"))
+    assert c.prazos_antecedencia == [3, 1, 0] and "08-15" in c.feriados_locais
+    import yaml
+    dados = yaml.safe_load(texto)
+    dados.pop("prazos", None)
+    (tmp_path / "c.yaml").write_text(yaml.safe_dump(dados, allow_unicode=True), encoding="utf-8")
+    sem = carregar_config(tmp_path / "c.yaml")
+    assert sem.prazos_antecedencia == [3, 1, 0] and sem.feriados_locais == []
+    dados["prazos"] = {"antecedencia": [5, 0], "feriados_locais": ["12-14"]}
+    (tmp_path / "c.yaml").write_text(yaml.safe_dump(dados, allow_unicode=True), encoding="utf-8")
+    com = carregar_config(tmp_path / "c.yaml")
+    assert com.prazos_antecedencia == [5, 0] and com.feriados_locais == ["12-14"]

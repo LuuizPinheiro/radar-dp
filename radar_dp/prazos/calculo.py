@@ -5,6 +5,7 @@ import calendar
 from collections.abc import Iterator
 from datetime import date, timedelta
 
+from radar_dp.modelos import AlertaPrazo
 from radar_dp.prazos.calendario import Calendario
 from radar_dp.prazos.regras import Regra
 
@@ -61,3 +62,28 @@ def proximos_vencimentos(regra: Regra, a_partir: date, n: int, cal: Calendario) 
             if len(vencimentos) == n:
                 break
     return sorted(vencimentos)
+
+
+def alertas_do_dia(regras: list[Regra], hoje: date, cal: Calendario, antecedencia: list[int]) -> list[AlertaPrazo]:
+    """Alertas de hoje: só regras validadas, contando dias úteis locais até o limite prático.
+
+    Em dia sem expediente local não há alerta (ninguém está trabalhando); como todo dia útil
+    local tem boletim, nenhuma contagem é perdida.
+    """
+    if not cal.util(hoje, "local"):
+        return []
+    alvo = set(antecedencia)
+    alertas: list[AlertaPrazo] = []
+    for regra in regras:
+        if regra.validado is not True:
+            continue
+        for venc in proximos_vencimentos(regra, hoje, 2, cal):
+            limite = venc
+            while not cal.util(limite, "local"):
+                limite -= timedelta(days=1)
+            if limite < hoje:
+                continue
+            k = cal.dias_uteis_entre(hoje, limite, "local")
+            if k in alvo:
+                alertas.append(AlertaPrazo(regra.obrigacao, venc, limite, k, regra.base_legal, regra.link))
+    return sorted(alertas, key=lambda a: (a.vencimento, a.obrigacao))

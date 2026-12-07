@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -35,11 +35,14 @@ class Config:
     provedores: list[ProvedorConfig]
     site_url: str = ""
     assistente: str = ""
+    prazos_antecedencia: list[int] = field(default_factory=lambda: [3, 1, 0])
+    feriados_locais: list[str] = field(default_factory=list)
 
 
 def carregar_config(caminho: Path) -> Config:
     dados = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
     perfil = dados["perfil"]
+    prazos = dados.get("prazos") or {}
     return Config(
         uf=perfil["uf"],
         municipio=perfil["municipio"],
@@ -53,6 +56,8 @@ def carregar_config(caminho: Path) -> Config:
         provedores=[ProvedorConfig(p["nome"], p["modelo"]) for p in dados.get("ia", {}).get("provedores", [])],
         site_url=dados.get("site_url", "") or "",
         assistente=dados.get("assistente", "") or "",
+        prazos_antecedencia=[int(n) for n in prazos.get("antecedencia", [3, 1, 0])],
+        feriados_locais=[str(f) for f in prazos.get("feriados_locais", []) or []],
     )
 
 

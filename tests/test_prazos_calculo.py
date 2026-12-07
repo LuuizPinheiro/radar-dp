@@ -1,6 +1,6 @@
 from datetime import date
 
-from radar_dp.prazos.calculo import proximos_vencimentos
+from radar_dp.prazos.calculo import alertas_do_dia, proximos_vencimentos
 from radar_dp.prazos.calendario import Calendario
 from radar_dp.prazos.regras import Regra
 
@@ -57,3 +57,41 @@ def test_datas_e_informativo():
     assert proximos_vencimentos(r, date(2026, 12, 7), 3, cal) == [date(2027, 3, 31)]
     assert proximos_vencimentos(regra(tipo="informativo", parametros={}), date(2026, 12, 7), 3, cal) == []
     assert proximos_vencimentos(regra(tipo="datas", parametros={"datas": []}), date(2026, 12, 7), 3, cal) == []
+
+
+def test_alerta_3_1_e_0_dias_uteis_so_para_validadas():
+    r = regra(tipo="mensal_dia", parametros={"dia": 15}, validado=True)   # 15/01/2027 sexta
+    nao = regra(id="y", tipo="mensal_dia", parametros={"dia": 15}, validado=False)
+    dias = {d: alertas_do_dia([r, nao], d, cal, [3, 1, 0]) for d in
+            [date(2027, 1, 12), date(2027, 1, 13), date(2027, 1, 14), date(2027, 1, 15)]}
+    assert [a.dias_uteis for a in dias[date(2027, 1, 12)]] == [3]
+    assert dias[date(2027, 1, 13)] == []
+    assert [a.dias_uteis for a in dias[date(2027, 1, 14)]] == [1]
+    assert [a.dias_uteis for a in dias[date(2027, 1, 15)]] == [0]
+    a = dias[date(2027, 1, 15)][0]
+    assert a.vencimento == a.limite_pratico == date(2027, 1, 15)
+    assert a.obrigacao == "X" and a.base_legal == "Lei 1" and a.link == "https://gov.br"
+
+
+def test_feriado_local_antecipa_alerta_sem_mudar_vencimento():
+    r = regra(tipo="anual", parametros={"mes": 8, "dia": 15}, validado=True)
+    [a] = alertas_do_dia([r], date(2028, 8, 14), cal, [0])   # 15/08/2028 terça = padroeira
+    assert a.vencimento == date(2028, 8, 15) and a.limite_pratico == date(2028, 8, 14)
+
+
+def test_sem_alerta_em_feriado_local():
+    r = regra(tipo="anual", parametros={"mes": 8, "dia": 16}, validado=True)
+    assert alertas_do_dia([r], date(2028, 8, 15), cal, [0, 1, 3]) == []
+
+
+def test_alertas_ordenados_por_vencimento():
+    a = regra(id="a", obrigacao="A", tipo="mensal_dia", parametros={"dia": 15}, validado=True)
+    b = regra(id="b", obrigacao="B", tipo="mensal_dia", parametros={"dia": 12}, validado=True)
+    # 11/01/2027 segunda: dia 12 (terça) = 1 dia útil; dia 15 (sexta) = 4 → só com antecedência 4
+    assert [x.obrigacao for x in alertas_do_dia([a, b], date(2027, 1, 11), cal, [1, 4])] == ["B", "A"]
+
+
+def test_informativo_e_datas_vazias_nao_alertam():
+    regras = [regra(id="i", tipo="informativo", parametros={}, validado=True),
+              regra(id="d", tipo="datas", parametros={"datas": []}, validado=True)]
+    assert alertas_do_dia(regras, date(2027, 1, 11), cal, [0, 1, 3]) == []

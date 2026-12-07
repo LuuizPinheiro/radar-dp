@@ -22,3 +22,15 @@ def test_boletim_com_semana_ida_e_volta():
                 semana_inicio=date(2026, 11, 30), destaques_semana=["d1"])
     assert Boletim.from_dict(b.to_dict()) == b
     assert Boletim.from_dict({"data": "2026-12-08", "itens": []}).semana == []
+
+
+def test_boletim_antigo_sem_prazos_carrega():
+    assert Boletim.from_dict({"data": "2026-12-08", "itens": []}).prazos == []
+
+
+def test_boletim_prazos_ida_e_volta():
+    from radar_dp.modelos import AlertaPrazo
+    a = AlertaPrazo("FGTS Digital", date(2026, 12, 18), date(2026, 12, 17), 1, "Lei 8.036/1990", "https://gov.br/x")
+    b = Boletim(date(2026, 12, 15), [], [], prazos=[a])
+    assert Boletim.from_dict(b.to_dict()) == b
+    assert b.to_dict()["prazos"][0]["vencimento"] == "2026-12-18"

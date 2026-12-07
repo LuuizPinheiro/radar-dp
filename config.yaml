@@ -7,6 +7,14 @@ assistente: Claudinha do RH
 # Endereço do site (GitHub Pages), usado nos links do Telegram e do e-mail.
 site_url: https://luuizpinheiro.github.io/radar-dp/
 
+# Calendário de prazos (regras em data/prazos.yaml).
+prazos:
+  # Avisar quantos dias úteis antes do vencimento (0 = no dia).
+  antecedencia: [3, 1, 0]
+  # Feriados estaduais/municipais (MM-DD). NÃO mudam o vencimento: só antecipam o aviso.
+  feriados_locais:
+    - "08-15"  # Nossa Senhora da Glória, padroeira — conferir no art. 134 da Lei Orgânica de Francisco Beltrão
+
 perfil:
   uf: PR
   municipio: Francisco Beltrão
