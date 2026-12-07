@@ -1,11 +1,11 @@
 // Perguntas livres: planeja a busca, junta fontes numeradas e pede à IA uma resposta só com elas.
-import { buscar, semAcento } from "./busca";
+import { buscar } from "./busca";
 import { buscarJson, hojeSaoPaulo, type BoletinsApi } from "./comandos";
-import { ErroIA, gerarIA } from "./ia";
+import { ErroIA, gerarIA, type SessaoIA } from "./ia";
 import { guardarTroca, ultimasTrocas, type Troca } from "./memoria";
 import { casarNoticias, dominioOficial, lerPaginaOficial } from "./noticias";
 import { hashChat } from "./seguranca";
-import { digitando, esc } from "./telegram";
+import { digitando, esc, textoPuro } from "./telegram";
 import { RODAPE, type Env } from "./tipos";
 
 export type Tipo = "lei" | "noticia";
@@ -17,7 +17,8 @@ export const AVISO_IA =
 const SEM_BASE_LEI =
   'Não encontrei base nas normas indexadas para responder com segurança.\nConfira em: <a href="https://www.planalto.gov.br/">Planalto</a> ou na fonte oficial do assunto.';
 const SEM_BASE_NOTICIA = "Não consegui confirmar essa notícia em fonte oficial.";
-const MAX_TEXTO_FONTE = 3000;
+const MAX_TEXTO_FONTE = 4000; // igual ao max_chars do fatiamento (radar_dp/acervo/fatiar.py)
+const PRAZO_TOTAL = 25_000; // ctx.waitUntil tem ~30 s depois da resposta ao Telegram
 
 function lerJson(texto: string): unknown {
   try {
@@ -32,7 +33,9 @@ function historicoTexto(historico: Troca[]): string {
   return historico.map((t) => `Pergunta: ${t.pergunta}\nResposta: ${t.resposta}`).join("\n---\n");
 }
 
-export async function planejar(env: Env, pergunta: string, historico: Troca[]): Promise<{ tipo: Tipo; termos: string[] }> {
+export async function planejar(
+  env: Env, pergunta: string, historico: Troca[], sessao?: SessaoIA,
+): Promise<{ tipo: Tipo; termos: string[] }> {
   const prompt = [
     "PLANEJAR. Você ajuda a buscar em leis trabalhistas brasileiras (CLT, Constituição, leis do FGTS, INSS, eSocial, súmulas do TST).",
     'Classifique a pergunta: "lei" (dúvida sobre regra, direito, cálculo) ou "noticia" (novidade, mudança recente, "é verdade que...").',
@@ -43,7 +46,7 @@ export async function planejar(env: Env, pergunta: string, historico: Troca[]): 
     "",
     `Pergunta: ${pergunta}`,
   ].join("\n");
-  const dados = lerJson(await gerarIA(env, prompt, true)) as { tipo?: unknown; termos?: unknown } | null;
+  const dados = lerJson(await gerarIA(env, prompt, true, sessao)) as { tipo?: unknown; termos?: unknown } | null;
   const termos = Array.isArray(dados?.termos) ? dados.termos.filter((t): t is string => typeof t === "string").slice(0, 8) : [];
   if (dados && (dados.tipo === "lei" || dados.tipo === "noticia") && termos.length) {
     return { tipo: dados.tipo, termos };
@@ -60,10 +63,26 @@ function lerResposta(texto: string): RespostaIA {
   };
 }
 
+const MAX_RESPOSTA = 2500;
+// URLs, "www.x", domínios soltos (o Telegram transforma em link mesmo em HTML), t.me e @usuário.
+const URL_SOLTA = /\b(?:https?:\/\/|www\.)\S+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?|(?<![\w@])@\w{3,}/gi;
+
+/** Texto da IA sem nada que vire link, e com tamanho limitado. */
+export function limparTexto(texto: string): string {
+  return texto.slice(0, MAX_RESPOSTA).replace(URL_SOLTA, "");
+}
+
 /** Monta o HTML final. Links e datas vêm só das fontes; URLs escritas pela IA são removidas. */
 export function renderizar(resp: RespostaIA, fontes: Fonte[], tipo: Tipo): string {
-  const citadas = fontes.filter((f) => resp.citacoes.includes(f.n));
-  const texto = resp.resposta.replace(/https?:\/\/\S+/g, "").replace(/[ \t]{2,}/g, " ").trim();
+  const validos = new Set(fontes.map((f) => f.n));
+  // As citações valem pelo que está no texto: marcador inválido some, e a lista é exatamente o que sobrou.
+  const texto = limparTexto(resp.resposta)
+    .replace(/\[(\d+)\]/g, (m, n) => (validos.has(Number(n)) ? m : ""))
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ +([.,;:])/g, "$1")
+    .trim();
+  const marcados = new Set([...texto.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+  const citadas = fontes.filter((f) => marcados.has(f.n));
   if (resp.sem_base || !citadas.length || !texto) {
     return `${tipo === "noticia" ? SEM_BASE_NOTICIA : SEM_BASE_LEI}\n\n<i>${RODAPE}</i>`;
   }
@@ -76,14 +95,13 @@ export function renderizar(resp: RespostaIA, fontes: Fonte[], tipo: Tipo): strin
   return linhas.join("\n");
 }
 
-const semHtml = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-
 export async function responderPergunta(env: Env, chatId: number, pergunta: string): Promise<string> {
   await digitando(env, chatId);
   const chat = await hashChat(chatId);
+  const sessao: SessaoIA = { prazo: Date.now() + PRAZO_TOTAL, falhos: new Set() };
   try {
-    const historico = await ultimasTrocas(env.DB, chat);
-    const plano = await planejar(env, pergunta, historico);
+    const historico = await ultimasTrocas(env.DB, chat).catch(() => [] as Troca[]);
+    const plano = await planejar(env, pergunta, historico, sessao);
 
     const fontes: Fonte[] = [];
     if (plano.tipo === "noticia") {
@@ -121,11 +139,15 @@ export async function responderPergunta(env: Env, chatId: number, pergunta: stri
         "",
         `Pergunta: ${pergunta}`,
       ].filter((l) => l !== "").join("\n");
-      resp = lerResposta(await gerarIA(env, prompt, true));
+      resp = lerResposta(await gerarIA(env, prompt, true, sessao));
     }
 
     const html = renderizar(resp, fontes, plano.tipo);
-    await guardarTroca(env.DB, chat, pergunta, semHtml(html));
+    try {
+      await guardarTroca(env.DB, chat, pergunta, textoPuro(html));
+    } catch {
+      console.error("não consegui gravar a conversa");
+    }
     return html;
   } catch (erro) {
     if (erro instanceof ErroIA) return AVISO_IA;

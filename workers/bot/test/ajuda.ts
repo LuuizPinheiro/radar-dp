@@ -59,4 +59,16 @@ export function mockFetch(...rotas: Rota[]) {
   return { fn, enviadas, outras, textos };
 }
 
-export const ctx = { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext;
+export const pendentes: Promise<unknown>[] = [];
+export const ctx = {
+  waitUntil: (p: Promise<unknown>) => { pendentes.push(p); },
+  passThroughOnException: () => {},
+} as unknown as ExecutionContext;
+
+/** Chama o worker e espera o trabalho em segundo plano (ctx.waitUntil). */
+export async function rodar(req: Request, env: Env): Promise<Response> {
+  const { default: worker } = await import("../src/index");
+  const r = await worker.fetch(req, env, ctx);
+  await Promise.all(pendentes.splice(0));
+  return r;
+}

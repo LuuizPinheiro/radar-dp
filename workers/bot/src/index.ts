@@ -38,8 +38,23 @@ export async function tratarMensagem(env: Env, chatId: number, texto: string): P
   }
 }
 
+export const AVISO_ERRO = "😕 Tive um erro ao responder. Tente de novo em instantes.";
+
+async function processar(env: Env, chatId: number, texto: string): Promise<void> {
+  try {
+    await tratarMensagem(env, chatId, texto);
+  } catch (erro) {
+    console.error("falha ao tratar mensagem:", erro instanceof Error ? erro.message.slice(0, 120) : "erro");
+    try {
+      await enviar(env, chatId, AVISO_ERRO);
+    } catch {
+      // sem saída: o Telegram está fora
+    }
+  }
+}
+
 export default {
-  async fetch(req: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (req.method !== "POST" || url.pathname !== "/telegram") {
       return new Response("Not found", { status: 404 });
@@ -67,12 +82,9 @@ export default {
       return new Response("ok");
     }
 
-    try {
-      await tratarMensagem(env, chatId, texto);
-    } catch (erro) {
-      console.error("falha ao tratar mensagem:", erro instanceof Error ? erro.message : "erro");
-    }
-    // Sempre 200: um erro não pode fazer o Telegram reenviar o mesmo update em loop.
+    // Responde 200 na hora e trabalha em segundo plano: a IA pode levar dezenas de segundos,
+    // e o update já foi marcado como visto (um reenvio do Telegram seria descartado).
+    ctx.waitUntil(processar(env, chatId, texto));
     return new Response("ok");
   },
 };

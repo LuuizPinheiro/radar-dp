@@ -64,8 +64,9 @@ export async function cmdHoje(env: Env, hoje = hojeSaoPaulo()): Promise<string> 
     }
     linhas.push("");
   }
-  if (!b.itens.length) linhas.push("Sem novidades relevantes nesse dia.");
-  b.itens.forEach((it, i) => {
+  const itens = b.itens ?? [];
+  if (!itens.length) linhas.push("Sem novidades relevantes nesse dia.");
+  itens.forEach((it, i) => {
     linhas.push(`${i + 1}. <a href="${esc(it.link)}">${esc(it.titulo)}</a>`);
     if (it.na_pratica) linhas.push(`   👉 ${esc(it.na_pratica)}`);
   });
@@ -78,12 +79,13 @@ export async function cmdPrazos(env: Env): Promise<string> {
   const dados = await buscarJson<PrazosApi>(env, "api/prazos.json");
   if (!dados) return `Não consegui abrir o calendário agora. Veja no site: ${esc(env.SITE_URL)}prazos/`;
   const linhas = ["⏰ <b>Próximos prazos</b> (60 dias)", ""];
-  if (!dados.proximos.length) linhas.push("Nenhum prazo validado nos próximos 60 dias.");
-  for (const p of dados.proximos) {
+  const proximos = dados.proximos ?? [];
+  if (!proximos.length) linhas.push("Nenhum prazo validado nos próximos 60 dias.");
+  for (const p of proximos) {
     linhas.push(`• ${dm(p.data)} — ${esc(p.obrigacao)} (<a href="${esc(p.link)}">${esc(p.base_legal)}</a>)`);
   }
-  if (dados.em_revisao > 0) {
-    linhas.push("", `🕵️ ${dados.em_revisao} regra(s) aguardando validação: ${esc(env.SITE_URL)}prazos-em-revisao/`);
+  if (Number(dados.em_revisao) > 0) {
+    linhas.push("", `🕵️ ${Number(dados.em_revisao)} regra(s) aguardando validação: ${esc(env.SITE_URL)}prazos-em-revisao/`);
   }
   linhas.push("", `<i>${RODAPE}</i>`);
   return linhas.join("\n");

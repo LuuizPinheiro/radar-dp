@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker from "../src/index";
 import { cmdHoje, cmdPrazos } from "../src/comandos";
-import { criarEnv, ctx, mockFetch, requisicao } from "./ajuda";
+import { criarEnv, mockFetch, requisicao, rodar } from "./ajuda";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -98,8 +97,8 @@ describe("roteamento", () => {
   it("/hoje e /prazos pelo webhook", async () => {
     const { textos } = mockFetch(site({ "api/boletins.json": BOLETINS, "api/prazos.json": PRAZOS }));
     const env = criarEnv();
-    await worker.fetch(requisicao("/hoje"), env, ctx);
-    await worker.fetch(requisicao("/prazos"), env, ctx);
+    await rodar(requisicao("/hoje"), env);
+    await rodar(requisicao("/prazos"), env);
     expect(textos()[0]).toContain("Portaria");
     expect(textos()[1]).toContain("FGTS Digital");
   });

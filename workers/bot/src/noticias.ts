@@ -38,15 +38,41 @@ export function casarNoticias(boletins: BoletimApi[], termos: string[], hoje: st
   return pontuados.sort((a, b) => b.pontos - a.pontos).slice(0, max).map((p) => p.item);
 }
 
-/** Texto da página oficial (sem scripts/estilos/tags). "" se não for oficial ou falhar. */
-export async function lerPaginaOficial(url: string): Promise<string> {
+const MAX_BYTES = 200_000;
+
+/** Lê no máximo `limite` bytes do corpo (páginas do gov.br passam de 1 MB). */
+async function lerInicio(r: Response, limite: number): Promise<string> {
+  if (!r.body) return "";
+  const leitor = r.body.getReader();
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  while (total < limite) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    partes.push(value);
+    total += value.length;
+  }
+  await leitor.cancel().catch(() => {});
+  const tudo = new Uint8Array(total);
+  let pos = 0;
+  for (const p of partes) {
+    tudo.set(p, pos);
+    pos += p.length;
+  }
+  return new TextDecoder().decode(tudo.subarray(0, limite));
+}
+
+/** Texto da página oficial (sem scripts/estilos/tags). "" se não for oficial, não for HTML ou falhar. */
+export async function lerPaginaOficial(url: string, ms = 6_000): Promise<string> {
   if (!dominioOficial(url)) return "";
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(10_000), redirect: "follow" });
+    const r = await fetch(url, { signal: AbortSignal.timeout(ms), redirect: "follow" });
     if (!r.ok || !dominioOficial(r.url || url)) return "";
-    const html = await r.text();
+    if (!/text\/html|application\/xhtml/i.test(r.headers.get("content-type") ?? "")) return "";
+    const html = await lerInicio(r, MAX_BYTES);
     return html
-      .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<script\b[\s\S]*?<\/script\s*>/gi, " ")
+      .replace(/<style\b[\s\S]*?<\/style\s*>/gi, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/&nbsp;/g, " ")
       .replace(/\s+/g, " ")

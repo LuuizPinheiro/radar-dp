@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker from "../src/index";
 import { hojeSaoPaulo } from "../src/comandos";
 import { guardarTroca } from "../src/memoria";
 import { dominioOficial } from "../src/noticias";
 import { renderizar, type Fonte } from "../src/pergunta";
 import { hashChat } from "../src/seguranca";
 import { RODAPE } from "../src/tipos";
-import { CHAT, criarEnv, ctx, mockFetch, requisicao } from "./ajuda";
+import { CHAT, criarEnv, mockFetch, requisicao, rodar } from "./ajuda";
 import { SQL_TRECHOS } from "./d1";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -50,7 +49,7 @@ describe("perguntas", () => {
       { tipo: "lei", termos: ["férias", "faltas"] },
       { resposta: "Quem faltou até 5 vezes tem 30 dias de férias [1].", citacoes: [1], sem_base: false },
     ));
-    await worker.fetch(requisicao("o que diz o art. 130 da CLT?"), env, ctx);
+    await rodar(requisicao("o que diz o art. 130 da CLT?"), env);
     const t = ultima(textos());
     expect(enviadas[0].metodo).toBe("sendChatAction");
     expect(t).toContain("30 dias de férias [1]");
@@ -79,7 +78,7 @@ describe("perguntas", () => {
   it('pergunta: sem trechos responde "Não encontrei base" sem chamar a IA de resposta', async () => {
     const env = criarEnv(); // sem tabela trechos
     const { textos, outras } = mockFetch(ia({ tipo: "lei", termos: ["férias"] }, { resposta: "inventado", citacoes: [1] }));
-    await worker.fetch(requisicao("quantos dias de férias?"), env, ctx);
+    await rodar(requisicao("quantos dias de férias?"), env);
     const t = ultima(textos());
     expect(t).toContain("Não encontrei base nas normas indexadas para responder com segurança.");
     expect(t).toContain('<a href="https://www.planalto.gov.br/">Planalto</a>');
@@ -95,9 +94,9 @@ describe("perguntas", () => {
       ia({ tipo: "noticia", termos: ["FGTS Digital", "prazo"] },
         { resposta: "O prazo do FGTS Digital mudou [1].", citacoes: [1], sem_base: false }, prompts),
       boletins(link),
-      (url) => (url === link ? new Response("<html><script>alert(1)</script><p>Prazo   do FGTS passa ao dia 20</p></html>") : undefined),
+      (url) => (url === link ? new Response("<html><script>alert(1)</script><p>Prazo   do FGTS passa ao dia 20</p></html>", { headers: { "content-type": "text/html; charset=utf-8" } }) : undefined),
     );
-    await worker.fetch(requisicao("é verdade que o prazo do FGTS Digital mudou?"), env, ctx);
+    await rodar(requisicao("é verdade que o prazo do FGTS Digital mudou?"), env);
     const t = ultima(textos());
     expect(outras).toContain(link);
     expect(t).toContain(`[1] <a href="${link}">FGTS Digital muda prazo de recolhimento</a>`);
@@ -113,7 +112,7 @@ describe("perguntas", () => {
       ia({ tipo: "noticia", termos: ["FGTS Digital"] }, { resposta: "boato confirmado", citacoes: [1], sem_base: false }),
       boletins(link),
     );
-    await worker.fetch(requisicao("o FGTS Digital mudou?"), env, ctx);
+    await rodar(requisicao("o FGTS Digital mudou?"), env);
     const t = ultima(textos());
     expect(t).toContain("Não consegui confirmar essa notícia em fonte oficial.");
     expect(t).not.toContain("boato");
@@ -136,7 +135,7 @@ describe("perguntas", () => {
   it("pergunta: IA fora responde aviso", async () => {
     const env = criarEnv({}, SQL_TRECHOS);
     const { textos } = mockFetch(() => new Response("erro", { status: 500 }));
-    await worker.fetch(requisicao("quantos dias de férias?"), env, ctx);
+    await rodar(requisicao("quantos dias de férias?"), env);
     expect(ultima(textos())).toContain("😕 A IA está indisponível agora.");
   });
 
@@ -147,7 +146,7 @@ describe("perguntas", () => {
     const prompts: string[] = [];
     mockFetch(ia({ tipo: "lei", termos: ["aviso prévio"] },
       { resposta: "São 30 dias [1].", citacoes: [1], sem_base: false }, prompts));
-    await worker.fetch(requisicao("e o art 487?"), env, ctx);
+    await rodar(requisicao("e o art 487?"), env);
     const resposta = prompts.find((p) => p.startsWith("RESPONDER"))!;
     expect(resposta).toContain("pergunta antiga 4");
     expect(resposta).toContain("pergunta antiga 2");

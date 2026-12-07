@@ -31,23 +31,40 @@ export function quebrar(texto: string, limite = LIMITE): string[] {
   return partes;
 }
 
+class ErroTelegram extends Error {
+  constructor(metodo: string, readonly status: number) {
+    super(`Telegram ${metodo}: HTTP ${status}`); // sem URL: ela tem o token
+  }
+}
+
 async function chamar(env: Env, metodo: string, corpo: unknown): Promise<void> {
   const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/${metodo}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(corpo),
   });
-  if (!r.ok) throw new Error(`Telegram ${metodo}: HTTP ${r.status}`); // sem URL: ela tem o token
+  if (!r.ok) throw new ErroTelegram(metodo, r.status);
+}
+
+/** HTML do bot → texto puro (para o reenvio quando o Telegram recusa o HTML). */
+export function textoPuro(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
 }
 
 export async function enviar(env: Env, chatId: number, html: string): Promise<void> {
   for (const parte of quebrar(html)) {
-    await chamar(env, "sendMessage", {
-      chat_id: chatId,
-      text: parte,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-    });
+    const base = { chat_id: chatId, disable_web_page_preview: true };
+    try {
+      await chamar(env, "sendMessage", { ...base, text: parte, parse_mode: "HTML" });
+    } catch (erro) {
+      if (!(erro instanceof ErroTelegram) || erro.status !== 400) throw erro;
+      await chamar(env, "sendMessage", { ...base, text: textoPuro(parte) });
+    }
   }
 }
 

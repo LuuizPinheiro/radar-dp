@@ -1,28 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker from "../src/index";
 import { guardarTroca, ultimasTrocas } from "../src/memoria";
 import { AVISO_DADOS, temDadoPessoal } from "../src/seguranca";
 import { quebrar } from "../src/telegram";
-import { CHAT, criarEnv, ctx, mockFetch, requisicao } from "./ajuda";
+import { CHAT, criarEnv, mockFetch, requisicao, rodar } from "./ajuda";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("webhook", () => {
   it("sem secret correto → 401", async () => {
     const { enviadas } = mockFetch();
-    const r = await worker.fetch(requisicao("/ajuda", { segredo: "errado" }), criarEnv(), ctx);
+    const r = await rodar(requisicao("/ajuda", { segredo: "errado" }), criarEnv());
     expect(r.status).toBe(401);
     expect(enviadas).toHaveLength(0);
   });
 
   it("outros caminhos → 404", async () => {
-    const r = await worker.fetch(new Request("https://bot.test/"), criarEnv(), ctx);
+    const r = await rodar(new Request("https://bot.test/"), criarEnv());
     expect(r.status).toBe(404);
   });
 
   it("chat não autorizado é ignorado", async () => {
     const { enviadas } = mockFetch();
-    const r = await worker.fetch(requisicao("/ajuda", { chat: 999 }), criarEnv(), ctx);
+    const r = await rodar(requisicao("/ajuda", { chat: 999 }), criarEnv());
     expect(r.status).toBe(200);
     expect(enviadas).toHaveLength(0);
   });
@@ -34,7 +33,7 @@ describe("webhook", () => {
       headers: { "X-Telegram-Bot-Api-Secret-Token": "segredo" },
       body: JSON.stringify({ update_id: 1, message: { chat: { id: CHAT }, photo: [] } }),
     });
-    expect((await worker.fetch(req, criarEnv(), ctx)).status).toBe(200);
+    expect((await rodar(req, criarEnv())).status).toBe(200);
     expect(enviadas).toHaveLength(0);
   });
 
@@ -43,21 +42,21 @@ describe("webhook", () => {
     const req = new Request("https://bot.test/telegram", {
       method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": "segredo" }, body: "{xx",
     });
-    expect((await worker.fetch(req, criarEnv(), ctx)).status).toBe(200);
+    expect((await rodar(req, criarEnv())).status).toBe(200);
   });
 
   it("update repetido não responde duas vezes", async () => {
     const { textos } = mockFetch();
     const env = criarEnv();
-    await worker.fetch(requisicao("/ajuda", { updateId: 5 }), env, ctx);
-    await worker.fetch(requisicao("/ajuda", { updateId: 5 }), env, ctx);
+    await rodar(requisicao("/ajuda", { updateId: 5 }), env);
+    await rodar(requisicao("/ajuda", { updateId: 5 }), env);
     expect(textos()).toHaveLength(1);
   });
 
   it("CPF é recusado sem chamar IA", async () => {
     const { textos, outras } = mockFetch();
     const env = criarEnv();
-    await worker.fetch(requisicao("A funcionária 123.456.789-09 tem direito a férias?"), env, ctx);
+    await rodar(requisicao("A funcionária 123.456.789-09 tem direito a férias?"), env);
     expect(textos()).toEqual([AVISO_DADOS]);
     expect(outras).toHaveLength(0);
     expect(await ultimasTrocas(env.DB, "qualquer")).toEqual([]);
@@ -67,7 +66,7 @@ describe("webhook", () => {
 
   it("/ajuda responde com comandos e rodapé", async () => {
     const { textos } = mockFetch();
-    await worker.fetch(requisicao("/ajuda"), criarEnv(), ctx);
+    await rodar(requisicao("/ajuda"), criarEnv());
     const [t] = textos();
     expect(t).toContain("Claudinha do RH");
     expect(t).toContain("/hoje");
@@ -78,8 +77,8 @@ describe("webhook", () => {
   it("/start e /ajuda@bot também respondem", async () => {
     const { textos } = mockFetch();
     const env = criarEnv();
-    await worker.fetch(requisicao("/start"), env, ctx);
-    await worker.fetch(requisicao("/ajuda@ClaudinhaBot"), env, ctx);
+    await rodar(requisicao("/start"), env);
+    await rodar(requisicao("/ajuda@ClaudinhaBot"), env);
     expect(textos()).toHaveLength(2);
   });
 });
