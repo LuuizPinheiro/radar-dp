@@ -1,0 +1,23 @@
+name = "radar-dp-bot"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Banco D1 com o índice do acervo e a memória das conversas.
+# Crie com: npx wrangler d1 create radar-dp  (e cole o database_id abaixo)
+[[d1_databases]]
+binding = "DB"
+database_name = "radar-dp"
+database_id = "COLE_AQUI_O_ID"
+
+[vars]
+SITE_URL = "https://luuizpinheiro.github.io/radar-dp/"
+ASSISTENTE = "Claudinha do RH"
+GEMINI_MODELO = "gemini-3.5-flash-lite"
+GROQ_MODELO = "llama-3.3-70b-versatile"
+
+# Segredos (npx wrangler secret put NOME):
+#   TELEGRAM_TOKEN     token do bot (BotFather)
+#   TELEGRAM_CHAT_IDS  chat IDs autorizados, separados por vírgula
+#   WEBHOOK_SECRET     texto aleatório; o mesmo vai no setWebhook (secret_token)
+#   GEMINI_API_KEY     chave do Google AI Studio
+#   GROQ_API_KEY       chave do Groq (reserva)
