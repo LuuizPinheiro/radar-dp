@@ -1,28 +1,12 @@
-# Boletim de 08/12/2026
+# Boletim de 09/12/2026
 
-## [MTE lança campanha para fortalecer a prevenção de acidentes na construção civil](https://www.gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2026/dezembro/mte-lanca-campanha-para-fortalecer-a-prevencao-de-acidentes-na-construcao-civil)
-
-*Ministério do Trabalho e Emprego*
-
-O MTE lançou campanha de prevenção de acidentes na construção civil para o ano de 2027, focando na segurança e saúde em canteiros de obras.
-
-**Na prática:** Conferir a publicação.
-
-## [MTE orienta trabalhadores e empregadores de Tupanciretã sobre medidas de apoio após tempestade](https://www.gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2026/dezembro/mte-orienta-trabalhadores-e-empregadores-de-tupancireta-sobre-medidas-de-apoio-apos-tempestade)
+## [Abono Salarial 2027 começa a ser pago em 15 de fevereiro a 25,4 milhões de trabalhadores](https://www.gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2026/dezembro/abono-salarial-2027-comeca-a-ser-pago-em-15-de-fevereiro-a-25-4-milhoes-de-trabalhadores)
 
 *Ministério do Trabalho e Emprego*
 
-O MTE orienta empregadores e trabalhadores em Tupanciretã sobre o Saque Calamidade do FGTS e medidas de proteção ao emprego após tempestade.
+Divulgado o calendário de pagamento do Abono Salarial, com início em 15 de fevereiro para mais de 25 milhões de trabalhadores.
 
-**Na prática:** Conferir a publicação.
-
-## [MTE lança CANPAT Construção 2027 para reforçar a prevenção de acidentes em pequenas e médias obras](https://www.gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2026/dezembro/mte-lanca-canpat-construcao-2027-para-reforcar-a-prevencao-de-acidentes-em-pequenas-e-medias-obras)
-
-*Ministério do Trabalho e Emprego*
-
-Lançamento da campanha CANPAT Construção 2027 com transmissões e orientações sobre Segurança e Saúde no Trabalho para pequenas e médias obras.
-
-**Na prática:** Conferir a publicação.
+**Na prática:** O DP deve orientar os empregados sobre as datas de consulta e pagamento do benefício divulgadas pelo Ministério do Trabalho e Emprego.
 
 !!! warning "Aviso"
     Fonte DOU indisponível hoje.
