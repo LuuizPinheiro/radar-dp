@@ -11,7 +11,7 @@
 - **Regra:** Dia 15 de cada mês; em dia não útil, antecipa para o dia útil anterior
 - **Base legal:** [Manual de Orientação do eSocial (MOS S-1.3); decisão do Comitê Gestor do eSocial](https://www.gov.br/esocial/pt-br/noticias/comite-gestor-confirma-que-havera-mudanca-no-prazo-de-envio-do-fechamento-de-folha)
 - **Observação:** Conferir no MOS vigente se o dia 15 antecipa quando não há expediente bancário.
-- **Próximos vencimentos:** 15/12/2026, 15/01/2027, 15/02/2027
+- **Próximos vencimentos:** 15/01/2027, 15/02/2027, 15/03/2027
 
 ### FGTS Digital: recolhimento mensal
 
