@@ -1,4 +1,4 @@
-# Boletim de 17/12/2026
+# Boletim de 18/12/2026
 
 Sem novidades relevantes hoje.
 
