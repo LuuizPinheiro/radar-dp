@@ -19,7 +19,7 @@
 - **Regra:** Dia 20 de cada mês; em dia não útil, antecipa para o dia útil anterior
 - **Base legal:** [Lei 8.036/1990, art. 15, na redação da Lei 14.438/2022](https://www.gov.br/esocial/pt-br/noticias/vem-ai-o-fgts-digital)
 - **Observação:** Fontes divergem sobre o ajuste em dia não útil; conferir no FAQ oficial do FGTS Digital (https://www.caixa.gov.br/Downloads/fgts-manuais-e-cartilhas-operacionais/FAQ\_Externa\_Empregador\_FGTS\_Digital\_V9.pdf).
-- **Próximos vencimentos:** 18/12/2026, 20/01/2027, 19/02/2027
+- **Próximos vencimentos:** 20/01/2027, 19/02/2027, 19/03/2027
 
 ### DCTFWeb mensal: entrega da declaração
 
@@ -35,7 +35,7 @@
 - **Regra:** Dia 20 de cada mês; em dia não útil, antecipa para o dia útil anterior
 - **Base legal:** [Lei 8.212/1991, art. 30, I, "b"](https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm)
 - **Observação:** Conferir na lei se a regra é antecipar ou prorrogar quando não há expediente bancário no dia 20.
-- **Próximos vencimentos:** 18/12/2026, 20/01/2027, 19/02/2027
+- **Próximos vencimentos:** 20/01/2027, 19/02/2027, 19/03/2027
 
 ### Relatório de Transparência Salarial (empresas com 100+ empregados): publicação
 
@@ -67,7 +67,7 @@
 - **Situação:** 🕵️ a validar
 - **Regra:** Todo ano em 20/12; em dia não útil, antecipa para o dia útil anterior
 - **Base legal:** [Lei 4.749/1965, art. 1º](https://www.planalto.gov.br/ccivil_03/leis/l4749.htm)
-- **Próximos vencimentos:** 18/12/2026, 20/12/2027, 20/12/2028
+- **Próximos vencimentos:** 20/12/2027, 20/12/2028
 
 ### Férias: pagamento até 2 dias antes do início
 
