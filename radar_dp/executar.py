@@ -97,6 +97,9 @@ def _montar(data: date, raiz: Path, config: Config, cliente: httpx.Client,
     limite = data - timedelta(days=JANELA_MAXIMA)
     brutos, falhas = coletar_todas(fontes, desde, ate, cliente,
                                    {nome: max(min(d, desde), limite) for nome, d in lidas.items()})
+    if os.environ.get("GITHUB_ACTIONS"):
+        for f in falhas:  # aparece na página da execução, sem precisar abrir o log
+            print(f"::warning title=Fonte indisponível::{f.fonte}: {f.erro}")
     com_falha = {f.fonte for f in falhas}
     sem_fontes = bool(fontes) and len(falhas) == len(fontes)
     if sem_fontes and adiar_se_vazio:
@@ -238,9 +241,6 @@ def main(argv: list[str] | None = None) -> int:
         boletim = executar(args.data, args.raiz, config, segredos, cliente, enviar=not args.sem_envio,
                            adiar_se_vazio=evento == "workflow_dispatch" and agora.time() < ULTIMO_DISPARO,
                            reserva=f"{agora:%H:%M}" if evento == "schedule" else "")
-    if boletim is not None and evento and args.sem_envio:
-        for f in boletim.falhas:  # aparece na página da execução, sem precisar abrir o log
-            print(f"::warning title=Fonte indisponível::{f.fonte}: {f.erro}")
     try:
         cal = Calendario(config.uf, config.feriados_locais)
     except ValueError as erro:  # feriado local mal digitado não derruba o site nem o boletim

@@ -373,3 +373,9 @@ def test_registro_de_coleta_corrompido_nao_derruba(tmp_path):
     (tmp_path / "data").mkdir()
     (tmp_path / "data" / "coleta.json").write_text("<<<<<<< HEAD", encoding="utf-8")
     assert executar_com(tmp_path, [FonteEspia()], enviar=False).itens
+
+
+def test_motivo_da_falha_e_anotado_mesmo_quando_adia(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    executar_com(tmp_path, [FonteFora()], enviar=False, adiar_se_vazio=True)
+    assert "::warning title=Fonte indisponível::DOU: ConnectTimeout" in capsys.readouterr().out
