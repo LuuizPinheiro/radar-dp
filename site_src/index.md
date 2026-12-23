@@ -1,15 +1,24 @@
-# Boletim de 22/12/2026
+# Boletim de 23/12/2026
 
-## [MPS prorroga consulta pública sobre nova metodologia do NTEP até fevereiro](https://www.gov.br/previdencia/pt-br/noticias/2026/dezembro/mps-prorroga-consulta-publica-sobre-nova-metodologia-do-ntep-ate-fevereiro)
-
-*Ministério da Previdência Social*
-
-O Ministério da Previdência Social prorrogou até fevereiro a consulta pública sobre a nova metodologia do NTEP.
-
-**Na prática:** O DP deve acompanhar as discussões, pois a nova metodologia poderá impactar o enquadramento de afastamentos e o FAP no futuro.
+Sem novidades relevantes hoje.
 
 !!! warning "Aviso"
     Fonte DOU indisponível hoje.
+
+!!! warning "Aviso"
+    Fonte eSocial indisponível hoje.
+
+!!! warning "Aviso"
+    Fonte Receita Federal indisponível hoje.
+
+!!! warning "Aviso"
+    Fonte Ministério do Trabalho e Emprego indisponível hoje.
+
+!!! warning "Aviso"
+    Fonte INSS indisponível hoje.
+
+!!! warning "Aviso"
+    Fonte Ministério da Previdência Social indisponível hoje.
 
 !!! warning "Aviso"
     Fonte STF indisponível hoje.
