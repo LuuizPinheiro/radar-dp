@@ -74,6 +74,13 @@ class AlertaPrazo:
                    int(d["dias_uteis"]), d["base_legal"], d["link"])
 
 
+@dataclass(frozen=True)
+class Falha:
+    """Fonte que não pôde ser lida (o erro nunca traz URL nem segredo)."""
+    fonte: str
+    erro: str
+
+
 @dataclass
 class Boletim:
     data: date
@@ -86,6 +93,9 @@ class Boletim:
     semana_inicio: date | None = None
     destaques_semana: list[str] = field(default_factory=list)
     prazos: list[AlertaPrazo] = field(default_factory=list)  # alertas do calendário de prazos
+    falhas: list[Falha] = field(default_factory=list)
+    sem_fontes: bool = False  # nenhuma fonte abriu: não dá para dizer "sem novidades"
+    aviso_tecnico_enviado: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -99,6 +109,9 @@ class Boletim:
             "semana_inicio": self.semana_inicio.isoformat() if self.semana_inicio else None,
             "destaques_semana": list(self.destaques_semana),
             "prazos": [a.to_dict() for a in self.prazos],
+            "falhas": [{"fonte": f.fonte, "erro": f.erro} for f in self.falhas],
+            "sem_fontes": self.sem_fontes,
+            "aviso_tecnico_enviado": self.aviso_tecnico_enviado,
         }
 
     @classmethod
@@ -114,4 +127,7 @@ class Boletim:
             date.fromisoformat(d["semana_inicio"]) if d.get("semana_inicio") else None,
             list(d.get("destaques_semana", [])),
             [AlertaPrazo.from_dict(a) for a in d.get("prazos", [])],
+            [Falha(f["fonte"], f["erro"]) for f in d.get("falhas", [])],
+            bool(d.get("sem_fontes", False)),
+            bool(d.get("aviso_tecnico_enviado", False)),
         )

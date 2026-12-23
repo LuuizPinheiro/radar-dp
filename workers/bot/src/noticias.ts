@@ -4,7 +4,7 @@ import type { BoletimApi, ItemBoletim } from "./comandos";
 
 export type ItemNoticia = ItemBoletim & { data: string };
 
-const DOMINIOS = ["gov.br", "in.gov.br", "planalto.gov.br", "normas.leg.br", "stf.jus.br", "tst.jus.br"];
+const DOMINIOS = ["gov.br", "in.gov.br", "planalto.gov.br", "normas.leg.br", "camara.leg.br", "senado.leg.br", "stf.jus.br", "tst.jus.br"];
 const DIAS = 30;
 const MAX_PAGINA = 6000;
 

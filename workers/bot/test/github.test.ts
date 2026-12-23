@@ -82,6 +82,12 @@ describe("github", () => {
     vi.restoreAllMocks();
   });
 
+  it("github: limpa o que o terminal gruda no token", async () => {
+    const chamadas = github([{ texto: "v", sha: "s" }], []);
+    await lerPrazos(criarEnv({ GH_TOKEN: "\u001b[200~ght\u001b[201~\r" }));
+    expect(chamadas[0].headers.authorization).toBe("Bearer ght");
+  });
+
   it("github: sem GH_TOKEN lança sem chamar fetch", async () => {
     const chamadas = github([{ texto: "v\n", sha: "s" }], [200]);
     await expect(lerPrazos(criarEnv({ GH_TOKEN: undefined }))).rejects.toBeInstanceOf(ErroGitHub);

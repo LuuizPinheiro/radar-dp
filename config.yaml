@@ -82,9 +82,24 @@ fontes:
     url: https://www.gov.br/previdencia/pt-br/noticias
     filtro: [empresa, empregador, eSocial, contribui, FGTS, trabalh]
   - tipo: rss
-    nome: STF
-    url: https://noticias.stf.jus.br/feed/
-    filtro: [trabalhist, trabalhador, empregad, previdenci, INSS, FGTS, CLT, repercussão geral]
+    nome: TST
+    url: https://www.tst.jus.br/rss
+  # O site do STF recusa acesso automático; as decisões dele chegam pela Agência Brasil.
+  - tipo: rss
+    nome: Agência Brasil (Justiça)
+    url: https://agenciabrasil.ebc.com.br/rss/justica/feed.xml
+    filtro: [trabalhist, trabalhador, empregad, previdenci, INSS, FGTS, CLT, TST, Justiça do Trabalho, pejotização]
+  - tipo: rss
+    nome: Câmara dos Deputados
+    url: https://www.camara.leg.br/noticias/rss/dinamico/TRABALHO
+  - tipo: rss
+    nome: Senado Federal
+    url: https://www12.senado.leg.br/noticias/feed/todasnoticias/RSS
+    filtro: [trabalhist, trabalhador, empregad, previdenci, INSS, FGTS, CLT, jornada, salário mínimo, escala 6x1, licença-maternidade, licença-paternidade]
+  - tipo: rss
+    nome: Banco Central
+    url: https://www.bcb.gov.br/api/feed/app/normativos/normativos?ano={ano}
+    filtro: [cooperativa]
 
 ia:
   provedores:

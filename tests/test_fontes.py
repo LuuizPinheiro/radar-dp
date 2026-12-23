@@ -8,8 +8,9 @@ from radar_dp.config import Config, FonteConfig
 from radar_dp.fontes import coletar_todas, criar_fontes
 from radar_dp.fontes.dou import FonteDOU
 from radar_dp.fontes.govbr import FonteGovBr
+from radar_dp.fontes.rede import buscar, descrever_erro
 from radar_dp.fontes.rss import FonteRSS
-from radar_dp.modelos import ItemBruto
+from radar_dp.modelos import Falha, ItemBruto
 
 FX = Path(__file__).parent / "fixtures"
 DOU_URL = "https://www.in.gov.br/leiturajornal"
@@ -114,12 +115,70 @@ class FonteFake:
 
 def test_fonte_quebrada_vira_aviso():
     item = ItemBruto("MTE", "t", "MTE", date(2026, 12, 4), "https://x", "")
-    itens, avisos = coletar_todas(
+    itens, falhas = coletar_todas(
         [FonteFake("eSocial", erro=RuntimeError("html mudou")), FonteFake("MTE", [item])],
         date(2026, 12, 4), date(2026, 12, 4), httpx.Client(),
     )
     assert itens == [item]
-    assert avisos == ["Fonte eSocial indisponível hoje."]
+    assert falhas == [Falha("eSocial", "RuntimeError")]
+
+
+def test_coleta_retoma_do_ultimo_dia_lido():
+    pedidos = {}
+
+    class Espia(FonteFake):
+        def coletar(self, desde, ate, cliente):
+            pedidos[self.nome] = desde
+            return []
+
+    d = date(2026, 12, 10)
+    coletar_todas([Espia("DOU"), Espia("MTE")], date(2026, 12, 9), d, httpx.Client(),
+                  desde_por_fonte={"DOU": date(2026, 12, 5)})
+    assert pedidos == {"DOU": date(2026, 12, 5), "MTE": date(2026, 12, 9)}
+
+
+def test_buscar_tenta_de_novo_quando_a_conexao_cai(respx_mock):
+    rota = respx_mock.get("https://x.test/").mock(
+        side_effect=[httpx.ConnectTimeout("t"), httpx.Response(503), httpx.Response(200, text="ok")])
+    assert buscar(httpx.Client(), "https://x.test/").text == "ok" and rota.call_count == 3
+
+
+def test_buscar_nao_insiste_quando_o_site_recusa(respx_mock):
+    rota = respx_mock.get("https://x.test/").mock(return_value=httpx.Response(403))
+    with pytest.raises(httpx.HTTPStatusError):
+        buscar(httpx.Client(), "https://x.test/")
+    assert rota.call_count == 1
+
+
+def test_descrever_erro_diz_o_status():
+    r = httpx.Response(403, request=httpx.Request("GET", "https://x.test/?token=1"))
+    assert descrever_erro(httpx.HTTPStatusError("m", request=r.request, response=r)) == "HTTP 403"
+    assert descrever_erro(httpx.ConnectTimeout("t")) == "ConnectTimeout"
+
+
+def test_govbr_mes_que_ainda_nao_existe_nao_derruba_a_fonte(respx_mock):
+    base = "https://www.gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/"
+    respx_mock.get(base + "2026/dezembro").mock(return_value=httpx.Response(200, content=b"<html></html>"))
+    respx_mock.get(base + "2027/janeiro").mock(return_value=httpx.Response(404))
+    fonte = FonteGovBr("MTE", base + "{ano}/{mes}", [])
+    assert fonte.coletar(date(2026, 12, 30), date(2027, 1, 4), httpx.Client()) == []
+    with pytest.raises(httpx.HTTPStatusError):  # só 404: a página mudou de lugar
+        fonte.coletar(date(2027, 1, 4), date(2027, 1, 5), httpx.Client())
+
+
+def test_rss_usa_o_dia_de_brasilia_e_tira_html(respx_mock):
+    xml = ("<rss version='2.0'><channel><item><title>T</title><link>https://a.test/1</link>"
+           "<pubDate>Wed, 23 Dec 2026 01:30:00 GMT</pubDate>"
+           "<description>&lt;p&gt;Férias &lt;b&gt;coletivas&lt;/b&gt;&lt;/p&gt;</description></item></channel></rss>")
+    respx_mock.get("https://a.test/rss").mock(return_value=httpx.Response(200, content=xml.encode()))
+    itens = FonteRSS("TST", "https://a.test/rss", []).coletar(date(2026, 12, 22), date(2026, 12, 22), httpx.Client())
+    assert [(i.data, i.texto) for i in itens] == [(date(2026, 12, 22), "Férias coletivas")]
+
+
+def test_rss_que_nao_e_feed_e_falha(respx_mock):
+    respx_mock.get("https://a.test/rss").mock(return_value=httpx.Response(200, text="<html>manutenção</html>"))
+    with pytest.raises(ValueError):
+        FonteRSS("TST", "https://a.test/rss", []).coletar(date(2026, 12, 22), date(2026, 12, 22), httpx.Client())
 
 
 def test_criar_fontes_por_tipo():

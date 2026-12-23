@@ -11,7 +11,8 @@ const MINIMO_PARA_TENTAR_MS = 10_000; // nova tentativa (GET + PUT) só se sobra
 export class ErroGitHub extends Error {}
 
 function base(env: Env): { url: string; token: string } {
-  const token = (env.GH_TOKEN ?? "").trim();
+  // tira o que o terminal do Windows gruda ao colar o token
+  const token = (env.GH_TOKEN ?? "").replace(/\u001b?\[\d+~/g, "").replace(/[^\x21-\x7e]/g, "");
   if (!token) throw new ErroGitHub("GH_TOKEN não configurado");
   return { url: `https://api.github.com/repos/${env.GH_REPO}/contents/${CAMINHO}`, token };
 }

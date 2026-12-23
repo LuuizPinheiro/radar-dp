@@ -9,7 +9,7 @@ e jurisprudência trabalhista.
 
 1. Um robô coleta as publicações do Diário Oficial da União e das páginas de notícias
    oficiais (eSocial, Receita Federal, Ministério do Trabalho e Emprego, INSS, Ministério da
-   Previdência Social e STF).
+   Previdência Social, TST, Câmara, Senado e Banco Central) e da Agência Brasil.
 2. Um filtro separa o que é de DP e uma IA gratuita escreve um resumo curto de cada item.
 3. O boletim é entregue por Telegram, por e-mail e publicado aqui.
 
@@ -23,7 +23,7 @@ No Telegram, a Claudinha do RH responde dúvidas de Departamento Pessoal:
   afins, e das súmulas e OJs do TST. Cada resposta cita o artigo e tem o link da fonte e a
   data do texto usado.
 - **Notícias:** ela só confirma uma novidade se encontrar o item no boletim com link de site
-  oficial (gov.br, Diário Oficial, Planalto, STF ou TST). Se não encontrar, diz que não
+  oficial (gov.br, Diário Oficial, Planalto, Câmara, Senado, STF ou TST). Se não encontrar, diz que não
   conseguiu confirmar.
 - **O que ela não responde:** casos que dependem de convenção coletiva, de regulamento
   interno ou de interpretação jurídica. Também não responde assuntos fora do acervo. Nesses

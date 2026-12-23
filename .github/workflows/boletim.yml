@@ -3,7 +3,7 @@ name: Boletim diário
 on:
   workflow_dispatch:        # disparado às 06:30 BRT pelo despertador da Cloudflare
   schedule:
-    - cron: "15 10 * * 1-5" # reserva: 07:15 BRT (a trava impede envio em dobro)
+    - cron: "15 10 * * 1-5" # reserva: 07:15 BRT (a trava impede envio em dobro; fora de 06h–20h não envia)
 
 concurrency:
   group: boletim
@@ -69,6 +69,7 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           EMAIL_DESTINATARIOS: ${{ secrets.EMAIL_DESTINATARIOS }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}   # opcional: avisos técnicos
 
       - name: Salvar marcas de envio
         if: always()

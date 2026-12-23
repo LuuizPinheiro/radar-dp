@@ -74,6 +74,7 @@ def _gerar_api_boletins(pasta_boletins: Path, pasta_site: Path, datas: list[date
                        "link": ir.item.link, "resumo": ir.resumo, "na_pratica": ir.na_pratica}
                       for ir in b.itens],
             "avisos": list(b.avisos),
+            "sem_fontes": b.sem_fontes,
             "prazos": [a.to_dict() for a in b.prazos],
         })
     _gravar_json(pasta_site / "api" / "boletins.json", {"gerado_em": hoje.isoformat(), "boletins": boletins})

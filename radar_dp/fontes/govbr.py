@@ -7,6 +7,7 @@ from datetime import date
 import httpx
 from bs4 import BeautifulSoup
 
+from radar_dp.fontes.rede import buscar
 from radar_dp.modelos import ItemBruto
 from radar_dp.texto import contem_algum
 
@@ -39,10 +40,16 @@ class FonteGovBr:
 
     def coletar(self, desde: date, ate: date, cliente: httpx.Client) -> list[ItemBruto]:
         itens: list[ItemBruto] = []
-        for url in self._urls(desde, ate):
-            r = cliente.get(url, timeout=60)
-            r.raise_for_status()
-            itens.extend(self._extrair(r.text))
+        urls = self._urls(desde, ate)
+        ausentes = 0
+        for url in urls:
+            try:
+                itens.extend(self._extrair(buscar(cliente, url).text))
+            except httpx.HTTPStatusError as erro:
+                # A página do mês só nasce com a primeira notícia; só é falha se nenhuma existir.
+                ausentes += 1
+                if erro.response.status_code != 404 or ausentes == len(urls):
+                    raise
         vistos: set[str] = set()
         resultado = []
         for item in itens:

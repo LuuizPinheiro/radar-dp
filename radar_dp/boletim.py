@@ -11,8 +11,13 @@ from radar_dp.modelos import AlertaPrazo, Boletim, ItemResumido
 
 RODAPE = "Informativo, não substitui a publicação oficial nem orientação jurídica."
 SEM_NOVIDADES = "Sem novidades relevantes hoje."
+SEM_FONTES = "Hoje não consegui consultar as fontes oficiais."
 LIMITE_TELEGRAM = 4096
 TITULO_PRAZOS = "⏰ Prazos próximos"
+
+
+def _sem_itens(b: Boletim) -> str:
+    return SEM_FONTES if b.sem_fontes else SEM_NOVIDADES
 
 
 def _br(d: date) -> str:
@@ -90,6 +95,8 @@ NOMES_FONTE = {"DOU": "Diário Oficial da União"}
 ICONES_FONTE = {
     "DOU": "📰", "eSocial": "💻", "Receita Federal": "🧾", "Ministério do Trabalho e Emprego": "👷",
     "INSS": "🏥", "Ministério da Previdência Social": "🛡️", "STF": "⚖️",
+    "TST": "⚖️", "Agência Brasil (Justiça)": "🗞️", "Câmara dos Deputados": "🏛️", "Senado Federal": "🏛️",
+    "Banco Central": "🏦",
 }
 
 
@@ -155,7 +162,7 @@ def _saudacao(assistente: str) -> str:
 def formatar_telegram(b: Boletim, limite: int = LIMITE_TELEGRAM, site_url: str = "",
                       assistente: str = "") -> list[str]:
     n = len(b.itens)
-    subtitulo = f"{_contagem(n)} para o DP hoje" if n else SEM_NOVIDADES
+    subtitulo = f"{_contagem(n)} para o DP hoje" if n else _sem_itens(b)
     cabecalho = f"📋 <b>Radar DP</b> · {_br(b.data)}\n<i>{subtitulo}</i>"
     if assistente:
         cabecalho = f"☀️ <b>{escape(_saudacao(assistente))}</b>\n" + cabecalho
@@ -275,13 +282,13 @@ def _item_email(numero: int, ir: ItemResumido) -> str:
 def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tuple[str, str, str]:
     n = len(b.itens)
     grupos = _agrupar(b.itens)
-    qtd = "sem novidades" if n == 0 else _contagem(n)
+    qtd = ("fontes fora do ar" if b.sem_fontes else "sem novidades") if n == 0 else _contagem(n)
     if b.semana:
         qtd += " + resumo da semana"
     assunto = f"Radar DP — {_br(b.data)} ({qtd})"
     if b.prazos:
         assunto += f" · ⏰ {len(b.prazos)} prazo" + ("s" if len(b.prazos) != 1 else "")
-    resumo_topo = (f"{_contagem(n)} em {len(grupos)} fonte" + ("s" if len(grupos) != 1 else "")) if n else SEM_NOVIDADES
+    resumo_topo = (f"{_contagem(n)} em {len(grupos)} fonte" + ("s" if len(grupos) != 1 else "")) if n else _sem_itens(b)
 
     # texto puro (para clientes sem HTML)
     linhas = [_saudacao(assistente) + " com as novidades de hoje.", ""] if assistente else []
@@ -346,7 +353,7 @@ def formatar_email(b: Boletim, site_url: str = "", assistente: str = "") -> tupl
             f'<ul style="margin:6px 0 0;padding-left:18px;line-height:1.45">{itens_prazo}</ul></div></td></tr>'
         )
     if not grupos:
-        corpo.append(f'<tr><td style="padding:16px 24px;font-size:15px;color:#37474f">{SEM_NOVIDADES}</td></tr>')
+        corpo.append(f'<tr><td style="padding:16px 24px;font-size:15px;color:#37474f">{_sem_itens(b)}</td></tr>')
     for fonte, numerados in grupos:
         corpo.append(
             f'<tr><td style="padding:18px 24px 6px;border-bottom:2px solid {VERDE}">'
@@ -419,7 +426,7 @@ def formatar_markdown(b: Boletim) -> str:
                           f"Base legal: [{_md_escape(a.base_legal)}]({a.link})")
         linhas.append("")
     if not b.itens:
-        linhas += [SEM_NOVIDADES, ""]
+        linhas += [_sem_itens(b), ""]
     for ir in b.itens:
         i = ir.item
         linhas += [f"## [{_md_escape(i.titulo)}]({i.link})", "", f"*{_md_escape(i.orgao)}*", ""]

@@ -24,7 +24,7 @@ export function textoAjuda(assistente: string): string {
 
 export type ItemBoletim = { titulo: string; orgao: string; fonte: string; link: string; resumo: string; na_pratica: string };
 export type AlertaPrazo = { obrigacao: string; vencimento: string; limite_pratico: string; dias_uteis: number; base_legal: string; link: string };
-export type BoletimApi = { data: string; itens: ItemBoletim[]; avisos: string[]; prazos: AlertaPrazo[] };
+export type BoletimApi = { data: string; itens: ItemBoletim[]; avisos: string[]; sem_fontes?: boolean; prazos: AlertaPrazo[] };
 export type BoletinsApi = { gerado_em: string; boletins: BoletimApi[] };
 export type PrazosApi = {
   gerado_em: string;
@@ -67,7 +67,7 @@ export async function cmdHoje(env: Env, hoje = hojeSaoPaulo()): Promise<string> 
     linhas.push("");
   }
   const itens = b.itens ?? [];
-  if (!itens.length) linhas.push("Sem novidades relevantes nesse dia.");
+  if (!itens.length) linhas.push(b.sem_fontes ? "Nesse dia não consegui consultar as fontes oficiais." : "Sem novidades relevantes nesse dia.");
   itens.forEach((it, i) => {
     linhas.push(`${i + 1}. <a href="${esc(it.link)}">${esc(it.titulo)}</a>`);
     if (it.na_pratica) linhas.push(`   👉 ${esc(it.na_pratica)}`);

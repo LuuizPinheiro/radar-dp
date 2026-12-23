@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import httpx
 from bs4 import BeautifulSoup
 
+from radar_dp.fontes.rede import buscar
 from radar_dp.modelos import ItemBruto
 
 LINK_BASE = "https://www.in.gov.br/web/dou/-/"
@@ -26,8 +27,7 @@ class FonteDOU:
         return itens
 
     def _coletar_dia(self, dia: date, cliente: httpx.Client) -> list[ItemBruto]:
-        r = cliente.get(self.url, params={"data": dia.strftime("%d-%m-%Y"), "secao": "do1"}, timeout=60)
-        r.raise_for_status()
+        r = buscar(cliente, self.url, {"data": dia.strftime("%d-%m-%Y"), "secao": "do1"})
         script = BeautifulSoup(r.text, "html.parser").find("script", id="params")
         if script is None:
             raise ValueError("Página do DOU sem o bloco de dados esperado")

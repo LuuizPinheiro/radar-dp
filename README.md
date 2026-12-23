@@ -8,7 +8,7 @@ Todo dia útil, por volta das 06:30, o Radar DP:
 
 1. coleta as publicações oficiais do Diário Oficial da União e das páginas de notícias do
    eSocial, da Receita Federal, do Ministério do Trabalho e Emprego, do INSS, do Ministério da
-   Previdência Social e do STF;
+   Previdência Social, do TST, da Câmara, do Senado, do Banco Central e da Agência Brasil;
 2. separa o que é de DP com um filtro e com uma IA gratuita (Gemini, com Groq de reserva), que
    escreve um resumo curto e o que muda na prática;
 3. entrega o boletim por **Telegram**, por **e-mail** e publica no **site** (GitHub Pages).
@@ -55,26 +55,30 @@ e todas as novidades de segunda a domingo.
    | `GMAIL_USER` | `voce@gmail.com` |
    | `GMAIL_APP_PASSWORD` | senha de app de 16 letras |
    | `EMAIL_DESTINATARIOS` | `ela@empresa.com.br, outra@x.com` |
+   | `TELEGRAM_ADMIN_CHAT_ID` | opcional: chat de quem cuida do robô, para os avisos técnicos |
 
 7. **GitHub Pages:** em *Settings → Pages*, escolha a fonte **GitHub Actions**.
 8. **Teste:** em *Actions → Boletim diário → Run workflow*. O boletim chega no Telegram e no
    e-mail, e o site aparece em `https://<usuario>.github.io/<repositorio>/`.
-9. **Despertador (horário pontual):** o agendamento do GitHub costuma atrasar até 1 hora. Para
+9. **Despertador (horário pontual):** o agendamento do GitHub costuma atrasar horas. Para
    receber às 06:30:
    - crie um token *fine-grained* no GitHub, só para este repositório e com a permissão
      **Actions: Read and write**;
    - edite `GH_REPO` em `workers/despertador/wrangler.toml`;
    - rode:
 
-     ```bash
-     cd workers/despertador
+     ```powershell
+     cd workers\despertador
      npm install
      npx wrangler login
-     npx wrangler secret put GH_TOKEN
+     $v = Read-Host "Token do GitHub (Actions)"
+     $v | npx wrangler secret put GH_TOKEN
      npx wrangler deploy
      ```
 
-   O cron do próprio GitHub (07:15) continua como reserva, e o Radar DP nunca envia o mesmo
+   Ele tenta às 06:30, 06:50 e 07:20, e não faz nada se o boletim do dia já saiu.
+
+   O cron do próprio GitHub (07:15) continua como reserva, só envia entre 06h e 20h, e o Radar DP nunca envia o mesmo
    boletim duas vezes.
 
 ## Calendário de prazos
@@ -241,10 +245,10 @@ Estrutura principal:
 
 ### Limitações conhecidas
 
-- **DOU:** a página pública "Leitura do Jornal" do in.gov.br estava fora do ar em 06/12/2026.
-  Enquanto isso, o boletim mostra "Fonte DOU indisponível hoje" e segue com as outras fontes.
-- **TST:** sem feed público. Por enquanto, súmulas e precedentes só chegam quando aparecem no
-  DOU ou nas notícias do STF.
+- **DOU:** a página "Leitura do Jornal" do in.gov.br abre no Brasil, mas falhou em todos os envios
+  feitos pelo GitHub em dezembro de 2026. O motivo aparece nos avisos da execução, em *Actions*.
+- **STF:** o site recusa acesso automático. As decisões chegam pela Agência Brasil.
+- **Fonte fora do ar:** o boletim avisa em uma linha e, no dia seguinte, relê o que faltou (até 7 dias).
 - **Acervo do bot:** ainda faltam o Decreto 3.048/1999 (Regulamento da Previdência), a
   Portaria MTP 671/2021 e a IN RFB 2.237/2024, porque não estão no ctresb/leis. Sobre esses
   temas, o bot responde que não encontrou base.

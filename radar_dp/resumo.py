@@ -31,6 +31,9 @@ ou previdenciária vinculante, ou regras que afetem empregadores e empregados.
 
 Regras:
 - Use SOMENTE o que está no texto da publicação. Não invente normas, artigos, datas, valores ou prazos.
+- Projeto de lei, proposta ou consulta pública ainda NÃO vale como regra: diga isso com clareza no resumo e, em \
+"na_pratica", não mande aplicar nada; diga só o que acompanhar.
+- Campanhas, eventos, cerimônias, nomeações e casos de uma única empresa sem efeito geral são irrelevantes.
 - "resumo": até 3 linhas, em português simples.
 - "na_pratica": 1 frase dizendo o que muda para o DP. Se o texto não permite dizer, escreva "Conferir a publicação.".
 - Para itens irrelevantes, "relevante": false e textos vazios.

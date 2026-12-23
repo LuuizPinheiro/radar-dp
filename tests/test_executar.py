@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import pytest
 
 from radar_dp.boletim import carregar, salvar
 from radar_dp.config import Config, Segredos
-from radar_dp.executar import eh_dia_util, executar, main
+from radar_dp.executar import eh_dia_util, executar, horario_permitido, main
 from radar_dp.ia import ErroIA
 from radar_dp.modelos import Boletim, ItemBruto
 from radar_dp.resumo import AVISO_SEM_RESUMO
@@ -305,3 +306,70 @@ def test_feriado_local_mal_formatado_vira_aviso_no_boletim(tmp_path):
     b = executar(D, tmp_path, replace(CFG, feriados_locais=["15/08"]), SEG, httpx.Client(),
                  fontes=[FonteEspia()], gerar_fn=ia_ok, smtp_factory=FakeSMTP, enviar=False)
     assert AVISO_PRAZOS in b.avisos
+
+
+# ---------- falhas das fontes ----------
+
+class FonteFora:
+    nome = "DOU"
+
+    def coletar(self, desde, ate, cliente):
+        raise httpx.ConnectTimeout("t")
+
+
+def executar_com(tmp_path, fontes, data=D, segredos=SEG, **kw):
+    return executar(data, tmp_path, CFG, segredos, httpx.Client(), fontes=fontes, gerar_fn=ia_ok,
+                    smtp_factory=FakeSMTP, **kw)
+
+
+def test_fonte_que_falhou_e_relida_desde_a_ultima_leitura(tmp_path):
+    ontem = date(2026, 12, 8)
+    executar_com(tmp_path, [FonteEspia()], data=D, enviar=False)
+    executar_com(tmp_path, [type("F", (FonteFora,), {"nome": "eSocial"})(), type("G", (FonteEspia,), {"nome": "MTE"})()],
+                 data=ontem, enviar=False)
+    volta = FonteEspia()
+    executar_com(tmp_path, [volta], data=date(2026, 12, 9), enviar=False)
+    assert volta.janelas[0] == (D, date(2026, 12, 9))
+
+
+def test_falha_parcial_vira_uma_linha(tmp_path):
+    b = executar_com(tmp_path, [FonteFora(), FonteEspia()], enviar=False)
+    assert b.avisos == ["Não consegui consultar hoje: DOU. Tento de novo no próximo boletim."]
+    assert [(f.fonte, f.erro) for f in b.falhas] == [("DOU", "ConnectTimeout")] and not b.sem_fontes
+    assert carregar(D, tmp_path / "data" / "boletins") == b
+
+
+def test_nenhuma_fonte_nao_diz_sem_novidades(tmp_path, respx_mock):
+    rota = respx_mock.post(TG).mock(return_value=httpx.Response(200))
+    b = executar_com(tmp_path, [FonteFora()])
+    corpo = json.loads(rota.calls[0].request.content)["text"]
+    assert b.sem_fontes and "Sem novidades" not in corpo and "não consegui consultar as fontes" in corpo.lower()
+
+
+def test_nenhuma_fonte_espera_o_proximo_disparo(tmp_path):
+    assert executar_com(tmp_path, [FonteFora()], adiar_se_vazio=True) is None
+    assert carregar(D, tmp_path / "data" / "boletins") is None and FakeSMTP.enviados == 0
+
+
+def test_detalhe_tecnico_so_para_o_administrador(tmp_path, respx_mock):
+    rota = respx_mock.post(TG).mock(return_value=httpx.Response(200))
+    seg = replace(SEG, telegram_admin="7")
+    executar_com(tmp_path, [FonteFora(), FonteEspia()], segredos=seg, reserva="13:20")
+    envios = [json.loads(c.request.content) for c in rota.calls]
+    tecnicos = [e for e in envios if e["chat_id"] == "7"]
+    assert len(tecnicos) == 1 and "DOU: ConnectTimeout" in tecnicos[0]["text"] and "13:20" in tecnicos[0]["text"]
+    assert all("ConnectTimeout" not in e["text"] for e in envios if e["chat_id"] != "7")
+    executar_com(tmp_path, [FonteFora()], segredos=seg, reserva="13:20")
+    assert len([c for c in rota.calls if json.loads(c.request.content)["chat_id"] == "7"]) == 1
+
+
+@pytest.mark.parametrize("evento,hora,pode", [
+    ("schedule", 1, False), ("schedule", 21, False), ("schedule", 7, True), ("workflow_dispatch", 1, True), ("", 1, True)])
+def test_reserva_so_envia_em_horario_decente(evento, hora, pode):
+    assert horario_permitido(evento, hora) is pode
+
+
+def test_registro_de_coleta_corrompido_nao_derruba(tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "coleta.json").write_text("<<<<<<< HEAD", encoding="utf-8")
+    assert executar_com(tmp_path, [FonteEspia()], enviar=False).itens

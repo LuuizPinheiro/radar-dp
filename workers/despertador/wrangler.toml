@@ -2,9 +2,13 @@ name = "radar-dp-despertador"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# 09:30 UTC = 06:30 em Brasília, de segunda a sexta.
+# 06:30 em Brasília (09:30 UTC), de segunda a sexta. 06:50 e 07:20 são novas tentativas:
+# se o boletim do dia já saiu, não fazem nada.
 [triggers]
-crons = ["30 9 * * 1-5"]
+crons = ["30 9 * * MON-FRI", "50 9 * * MON-FRI", "20 10 * * MON-FRI"]
+
+[observability]
+enabled = true
 
 [vars]
 GH_REPO = "LuuizPinheiro/radar-dp"

@@ -121,6 +121,7 @@ class Segredos:
     gmail_user: str | None
     gmail_app_password: str | None
     email_destinatarios: list[str]
+    telegram_admin: str | None = None  # recebe os avisos técnicos (opcional)
 
     @classmethod
     def do_ambiente(cls, env: Mapping[str, str] = os.environ) -> Segredos:
@@ -132,4 +133,5 @@ class Segredos:
             gmail_user=_texto(env, "GMAIL_USER"),
             gmail_app_password=_texto(env, "GMAIL_APP_PASSWORD"),
             email_destinatarios=_lista(env, "EMAIL_DESTINATARIOS"),
+            telegram_admin=_texto(env, "TELEGRAM_ADMIN_CHAT_ID"),
         )
