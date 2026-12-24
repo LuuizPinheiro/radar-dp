@@ -1,5 +1,6 @@
 # Arquivo de boletins
 
+- [24/12/2026](boletins/2026-12-24.md)
 - [23/12/2026](boletins/2026-12-23.md)
 - [22/12/2026](boletins/2026-12-22.md)
 - [21/12/2026](boletins/2026-12-21.md)

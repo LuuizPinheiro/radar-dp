@@ -1,30 +1,12 @@
-# Boletim de 23/12/2026
-
-Sem novidades relevantes hoje.
-
-!!! warning "Aviso"
-    Fonte DOU indisponível hoje.
-
-!!! warning "Aviso"
-    Fonte eSocial indisponível hoje.
-
-!!! warning "Aviso"
-    Fonte Receita Federal indisponível hoje.
-
-!!! warning "Aviso"
-    Fonte Ministério do Trabalho e Emprego indisponível hoje.
-
-!!! warning "Aviso"
-    Fonte INSS indisponível hoje.
-
-!!! warning "Aviso"
-    Fonte Ministério da Previdência Social indisponível hoje.
-
-!!! warning "Aviso"
-    Fonte STF indisponível hoje.
-
+---
+title: Início
+hide:
+  - navigation
+  - toc
 ---
 
-*Informativo, não substitui a publicação oficial nem orientação jurídica.*
+<div class="rdp"><header class="rdp-topo"><img src="img/claudinha-lendo.jpg" width="640" height="640" alt="Claudinha do RH"><div><h1>Oi! Eu sou a Claudinha do RH.</h1><p>Separei 5 novidades para o DP no boletim de quinta-feira, 24/12.</p><p class="rdp-acoes"><a class="rdp-botao" href="prazos/">Ver os prazos</a><a class="rdp-link" href="arquivo/">Boletins anteriores</a></p></div></header><div class="rdp-corpo"><div class="rdp-lista"><article><small>Diário Oficial da União, Ministério do Trabalho e Emprego/Secretaria de Inspeção do Trabalho/Coordenação-Geral de Recursos</small><h2><a href="https://www.in.gov.br/web/dou/-/despacho-de-22-de-dezembro-de-2026-752284717">DESPACHO de 22 de dezembro de 2026</a></h2><p>O MTE manteve interdição em decisão de recurso sobre fiscalização trabalhista.</p><p class="rdp-pratica"><b>Na prática</b> Acompanhar eventuais ordens de interdição específicas do estabelecimento fiscalizado.</p></article><article><small>Diário Oficial da União, Ministério do Trabalho e Emprego/Secretaria de Inspeção do Trabalho/Coordenação-Geral de Recursos</small><h2><a href="https://www.in.gov.br/web/dou/-/despacho-de-22-de-dezembro-de-2026-752375107">DESPACHO de 22 de dezembro de 2026</a></h2><p>O MTE negou provimento a recurso e manteve integralmente Termo de Interdição.</p><p class="rdp-pratica"><b>Na prática</b> Verificar se há impacto direto na operação ou nas medidas de segurança e saúde do trabalho da empresa.</p></article><article><small>Diário Oficial da União, Ministério do Trabalho e Emprego/Secretaria de Inspeção do Trabalho/Coordenação-Geral de Recursos</small><h2><a href="https://www.in.gov.br/web/dou/-/despacho-de-22-de-dezembro-de-2026-752364851">DESPACHO de 22 de dezembro de 2026</a></h2><p>O MTE negou provimento a recurso administrativo e manteve interdição.</p><p class="rdp-pratica"><b>Na prática</b> Cumprir as exigências de saúde e segurança do trabalho caso afete as instalações da empresa.</p></article><article><small>Câmara dos Deputados</small><h2><a href="https://www.camara.leg.br/noticias/1308172-projeto-confirma-periodo-de-auxilio-doenca-como-tempo-de-contribuicao-para-a-previdencia">Projeto confirma período de auxílio-doença como tempo de contribuição para a Previdência</a></h2><p>Projeto de lei em análise na Câmara dos Deputados confirma o período de auxílio-doença como tempo de contribuição para a Previdência. Como se trata de proposta em tramitação, ainda não é regra aplicável.</p><p class="rdp-pratica"><b>Na prática</b> Acompanhar a tramitação do projeto, pois não há alteração imediata na rotina do DP.</p></article><article><small>Senado Federal</small><h2><a href="https://www12.senado.leg.br/noticias/materias/2026/12/23/2026-um-ano-de-avancos-trabalhistas-e-novas-oportunidades-para-os-brasileiros">2026: um ano de avanços trabalhistas e novas oportunidades para os brasileiros</a></h2><p>A Emenda Constitucional 141/2026 estabeleceu dois dias de repouso semanal remunerado (fim da escala 6x1), e a Lei Complementar 238/2026 alterou regras para MEIs, permitindo contratar até dois empregados e mudando limite de faturamento.</p><p class="rdp-pratica"><b>Na prática</b> Acompanhar as novas diretrizes de repouso semanal remunerado e as regras aplicadas a MEIs caso a empresa mantenha relações com prestadores nessa condição.</p></article><details class="rdp-avisos"><summary>Avisos deste boletim (1)</summary><ul><li>Não consegui consultar hoje: TST. Tento de novo no próximo boletim.</li></ul></details></div><aside class="rdp-prazos"><h2>Não deixe passar</h2><p>Nenhum prazo validado ainda.</p><p><a href="prazos-em-revisao/">Ver os prazos em revisão</a></p></aside></div></div>
 
 [Ver boletins anteriores](arquivo.md)
+
+*Informativo, não substitui a publicação oficial nem orientação jurídica.*
