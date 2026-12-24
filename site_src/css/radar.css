@@ -1,0 +1,67 @@
+/* Identidade "Claudinha". As mesmas cores estão em radar_dp/boletim.py (e-mail). */
+:root {
+  --rdp-teal: #0f6f6b;
+  --rdp-amarelo: #fdc546; /* igual ao fundo das ilustrações: a imagem some na faixa */
+  --rdp-ameixa: #4a2338;
+  --rdp-vermelho: #c9352a;
+  --rdp-titulo: "Baloo 2", "Trebuchet MS", sans-serif;
+}
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #fff;
+  --md-primary-bg-color: var(--rdp-ameixa);
+  --md-primary-bg-color--light: #4a2338b3;
+  --md-typeset-a-color: var(--rdp-teal);
+  --md-default-fg-color: #2b1d26;
+  --md-default-fg-color--light: #5f4d57;
+}
+[data-md-color-accent="custom"] { --md-accent-fg-color: var(--rdp-vermelho); }
+
+.md-header__title, .md-typeset h1, .md-typeset h2, .md-typeset h3 { font-family: var(--rdp-titulo); font-weight: 700; }
+.md-typeset h1 { color: var(--rdp-ameixa); }
+.md-header__button.md-logo img { height: 1.9rem; }
+.md-tabs { border-bottom: 1px solid #eadfe4; }
+.md-tabs__link { opacity: 1; }
+.md-tabs__item--active { box-shadow: inset 0 -3px var(--rdp-vermelho); }
+.md-search__form { background: #f5eff2; border-radius: 1rem; }
+.md-footer-meta { background: var(--rdp-ameixa); }
+.md-typeset table:not([class]) th { background: var(--rdp-ameixa); color: #fff; }
+
+.rdp a:focus-visible, .rdp summary:focus-visible { outline: 3px solid var(--rdp-ameixa); outline-offset: 3px; }
+.rdp-topo { display: flex; align-items: center; gap: 1.6rem; background: var(--rdp-amarelo); color: var(--rdp-ameixa);
+  border-radius: 1rem; overflow: hidden; }
+.rdp-topo img { flex: 0 0 38%; width: 38%; height: auto; display: block; }
+.rdp-topo > div { padding: 1.4rem 1.6rem 1.4rem 0; }
+.md-typeset .rdp-topo h1 { font-size: clamp(1.7rem, 4.6vw, 2.7rem); line-height: 1; letter-spacing: -.01em; margin: 0 0 .7rem; text-wrap: balance; }
+.rdp-topo p { font-size: .95rem; margin: 0; }
+.md-typeset .rdp-topo .rdp-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; margin-top: 1.1rem; font-size: .8rem; }
+.md-typeset a.rdp-botao { background: var(--rdp-vermelho); color: #fff; font-weight: 700; padding: .55rem 1.1rem; border-radius: 99px; }
+.md-typeset a.rdp-botao:hover { background: var(--rdp-ameixa); }
+.md-typeset a.rdp-link { color: var(--rdp-ameixa); font-weight: 700; text-decoration: underline; }
+
+.rdp-corpo { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1.8rem; margin: 1.6rem 0; }
+.rdp-lista small { color: var(--md-default-fg-color--light); font-size: .68rem; }
+.rdp-lista article { margin-bottom: 1.7rem; }
+.md-typeset .rdp-lista h2 { font-size: 1.15rem; line-height: 1.2; margin: .1rem 0 .3rem; }
+.md-typeset .rdp-lista h2 a { color: var(--rdp-ameixa); }
+.md-typeset .rdp-lista h2 a:hover { color: var(--rdp-vermelho); text-decoration: underline; }
+.md-typeset .rdp-lista article p { margin: 0 0 .5rem; max-width: 62ch; }
+.rdp-pratica { background: #e2f2f0; color: #123f3d; border-radius: .2rem .8rem .8rem .8rem; padding: .55rem .8rem; }
+.rdp-pratica b { display: block; }
+.rdp-alerta { background: #fdeceb; color: #5b1712; border-radius: .8rem; padding: .7rem 1rem; margin-bottom: 1.4rem; }
+.md-typeset .rdp-alerta ul { margin: .3rem 0 0; }
+.rdp-avisos { font-size: .7rem; }
+
+.rdp-prazos { align-self: start; background: var(--rdp-ameixa); color: #fff; border-radius: 1rem; padding: 1.1rem 1.2rem; }
+.md-typeset .rdp-prazos h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.md-typeset .rdp-prazos ul { list-style: none; margin: 0; padding: 0; }
+.md-typeset .rdp-prazos li { display: flex; gap: .7rem; align-items: center; margin: 0; padding: .45rem 0; font-size: .75rem; line-height: 1.3; }
+.rdp-dia { flex: none; width: 2.2rem; text-align: center; line-height: 1.1; font-size: .65rem; }
+.rdp-dia b { display: block; font-size: 1.25rem; color: var(--rdp-amarelo); }
+.md-typeset .rdp-prazos a { color: var(--rdp-amarelo); text-decoration: underline; }
+
+@media (max-width: 44.9em) {
+  .rdp-topo { flex-direction: column; align-items: stretch; gap: 0; }
+  .rdp-topo img { order: 1; flex: none; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; }
+  .rdp-topo > div { padding: 1.3rem 1.2rem .4rem; }
+  .rdp-corpo { grid-template-columns: 1fr; }
+}

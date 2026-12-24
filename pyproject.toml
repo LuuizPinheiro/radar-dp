@@ -25,5 +25,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["radar_dp", "radar_dp.fontes", "radar_dp.prazos", "radar_dp.acervo"]
 
+[tool.setuptools.package-data]
+radar_dp = ["img/*.jpg"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

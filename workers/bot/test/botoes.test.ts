@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apagarRascunho, gravarRascunho, lerRascunho } from "../src/rascunhos";
 import { enviar } from "../src/telegram";
-import { CHAT, criarEnv, mockFetch, requisicaoBotao, rodar } from "./ajuda";
+import { CHAT, criarEnv, mockFetch, requisicao, requisicaoBotao, rodar } from "./ajuda";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -63,5 +63,51 @@ describe("rascunhos", () => {
     await gravarRascunho(db, "1", { fluxo: "remover", passo: "confirmar", dados: {} }, 0);
     expect(await lerRascunho(db, "1", 31 * 60_000)).toBeNull();
     expect(await lerRascunho(db, "1", 0)).toBeNull(); // foi apagado
+  });
+});
+
+describe("botões do boletim diário", () => {
+  const prazos = (url: string) =>
+    url.endsWith("api/prazos.json") ? Response.json({ gerado_em: "2026-12-07", proximos: [], em_revisao: 0 }) : undefined;
+
+  it("Meus prazos responde com o calendário", async () => {
+    const { enviadas, textos } = mockFetch(prazos);
+    await rodar(requisicaoBotao("r:prazos"), criarEnv());
+    expect(textos()).toHaveLength(1);
+    expect(textos()[0]).toContain("Próximos prazos");
+    expect(enviadas.some((e) => e.metodo === "answerCallbackQuery")).toBe(true);
+  });
+
+  it("Fazer uma pergunta explica como perguntar", async () => {
+    const { textos } = mockFetch();
+    await rodar(requisicaoBotao("r:perguntar"), criarEnv());
+    expect(textos()).toHaveLength(1);
+    expect(textos()[0]).toContain("escreva a sua dúvida");
+  });
+
+  it("não respondem a chat não autorizado", async () => {
+    const { textos } = mockFetch(prazos);
+    await rodar(requisicaoBotao("r:prazos", { chat: 999 }), criarEnv());
+    expect(textos()).toHaveLength(0);
+  });
+});
+
+describe("boas-vindas", () => {
+  it("/start manda a foto da Claudinha e depois a ajuda", async () => {
+    const { enviadas } = mockFetch();
+    await rodar(requisicao("/start"), criarEnv());
+    expect(enviadas.map((e) => e.metodo)).toEqual(["sendPhoto", "sendMessage"]);
+    expect(enviadas[0].corpo.photo).toBe("https://site.test/radar-dp/img/claudinha-acenando.jpg");
+  });
+
+  it("/start responde mesmo se a foto falhar", async () => {
+    const enviados: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: RequestInfo | URL) => {
+      const metodo = String(u).split("/").pop()!;
+      enviados.push(metodo);
+      return metodo === "sendPhoto" ? new Response("x", { status: 400 }) : Response.json({ ok: true, result: {} });
+    }));
+    await rodar(requisicao("/start"), criarEnv());
+    expect(enviados).toEqual(["sendPhoto", "sendMessage"]);
   });
 });

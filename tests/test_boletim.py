@@ -257,3 +257,35 @@ def test_feriado_local_usa_prazo_pratico():
     ter, seg = date(2028, 8, 15), date(2028, 8, 14)
     msg = "".join(formatar_telegram(Boletim(seg, [], [], prazos=[alerta(vencimento=ter, limite_pratico=seg)])))
     assert "📌 Feriado local: deixe pronto até 14/08." in msg and "prazo prático: hoje" in msg
+
+
+# ---------- visual "Claudinha" ----------
+
+def test_telegram_primeira_novidade_aberta_e_as_demais_recolhidas():
+    msg = "".join(formatar_telegram(boletim_misto()))
+    assert msg.count("<blockquote>") == 1 and msg.count("<blockquote expandable>") == 2
+    assert msg.index("<blockquote>") < msg.index("<blockquote expandable>")
+    assert msg.count("</blockquote>") == 3
+
+
+def test_telegram_grande_nunca_corta_blockquote():
+    for p in formatar_telegram(boletim_com_n_itens(60)):
+        assert p.count("<blockquote") == p.count("</blockquote>")
+
+
+def test_teclado_do_boletim_tem_prazos_pergunta_e_site():
+    from radar_dp.boletim import teclado_telegram
+    assert teclado_telegram("https://s/") == [
+        [{"text": "⏰ Meus prazos", "callback_data": "r:prazos"},
+         {"text": "💬 Fazer uma pergunta", "callback_data": "r:perguntar"}],
+        [{"text": "🌐 Ver no site", "url": "https://s/"}]]
+    assert len(teclado_telegram("")) == 1
+
+
+def test_email_mostra_a_personagem_so_com_assistente():
+    assert 'src="cid:claudinha"' in formatar_email(boletim_misto(), assistente="Claudinha do RH")[2]
+    assert "cid:" not in formatar_email(boletim_misto())[2]
+
+
+def test_email_se_ajusta_ao_celular():
+    assert '<meta name="viewport" content="width=device-width,initial-scale=1">' in formatar_email(boletim_misto())[2]

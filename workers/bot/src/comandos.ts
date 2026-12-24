@@ -20,6 +20,13 @@ export function textoAjuda(assistente: string): string {
   ].join("\n");
 }
 
+export const COMO_PERGUNTAR = [
+  "💬 É só mandar: escreva a sua dúvida aqui na conversa, do jeito que você falaria.",
+  "<i>Ex.: “Quantos dias de férias tem quem faltou 10 vezes?”</i>",
+  "",
+  "🔒 Sem nomes, CPF ou salários de funcionários.",
+].join("\n");
+
 // ---------- dados publicados pelo site (GitHub Pages) ----------
 
 export type ItemBoletim = { titulo: string; orgao: string; fonte: string; link: string; resumo: string; na_pratica: string };

@@ -11,6 +11,7 @@ import holidays
 from pathlib import Path
 
 from radar_dp.boletim import _datas_salvas, _md_escape, carregar, formatar_markdown
+from radar_dp.pagina_inicial import PROXIMOS_NA_CAPA, Proximo, pagina_inicial
 from radar_dp.prazos.calculo import proximos_vencimentos
 from radar_dp.prazos.calendario import Calendario
 from radar_dp.prazos.regras import Regra, carregar_regras
@@ -30,7 +31,7 @@ ESFERAS = [("governo", "Governo"), ("empregador", "Empregador")]
 
 
 def gerar_site(pasta_boletins: Path, pasta_site: Path, regras_path: Path | None = None,
-               cal: Calendario | None = None, hoje: date | None = None) -> None:
+               cal: Calendario | None = None, hoje: date | None = None, assistente: str = "") -> None:
     pasta_site = Path(pasta_site)
     (pasta_site / "boletins").mkdir(parents=True, exist_ok=True)
     datas = _datas_salvas(pasta_boletins)
@@ -43,18 +44,16 @@ def gerar_site(pasta_boletins: Path, pasta_site: Path, regras_path: Path | None 
     linhas += [f"- [{d.strftime('%d/%m/%Y')}](boletins/{d.isoformat()}.md)" for d in reversed(datas)]
     (pasta_site / "arquivo.md").write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
-    if datas:
-        ultimo = formatar_markdown(carregar(datas[-1], pasta_boletins))
-        inicio = ultimo + "\n[Ver boletins anteriores](arquivo.md)\n"
-    else:
-        inicio = "# Radar DP\n\nAinda não há boletins publicados.\n"
-    (pasta_site / "index.md").write_text(inicio, encoding="utf-8")
-
     hoje = hoje or date.today()
+    cal = cal or Calendario()
+    ultimo = carregar(datas[-1], pasta_boletins) if datas else None
+    proximos = _proximos_da_capa(Path(regras_path), cal, hoje) if regras_path is not None else []
+    (pasta_site / "index.md").write_text(pagina_inicial(ultimo, assistente, proximos), encoding="utf-8")
+
     _gerar_api_boletins(pasta_boletins, pasta_site, datas, hoje)
     _gerar_api_feriados(pasta_site, hoje)
     if regras_path is not None:
-        _gerar_prazos(Path(regras_path), pasta_site, cal or Calendario(), hoje)
+        _gerar_prazos(Path(regras_path), pasta_site, cal, hoje)
 
 
 # ---------- API (JSON estático lido pelo bot do Telegram) ----------
@@ -105,6 +104,17 @@ def _gerar_api_prazos(regras: list[Regra], pasta_site: Path, cal: Calendario, ho
 
 
 # ---------- prazos ----------
+
+def _proximos_da_capa(regras_path: Path, cal: Calendario, hoje: date) -> list[Proximo]:
+    """Próximos vencimentos validados; regra com erro não derruba a capa (a página de prazos avisa)."""
+    try:
+        regras = [r for r in carregar_regras(regras_path) if r.validado]
+        proximos = [(d, r.obrigacao) for r in regras for d in proximos_vencimentos(r, hoje, 2, cal)]
+    except Exception as erro:
+        log.error("Capa sem prazos: %s", erro)
+        return []
+    return sorted(proximos)[:PROXIMOS_NA_CAPA]
+
 
 TITULO_CAL = "# Calendário de prazos"
 TITULO_REV = "# Prazos em revisão"
@@ -222,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
         cal = Calendario(config.uf)
     hoje = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     gerar_site(args.raiz / "data" / "boletins", args.raiz / "site_src",
-               regras_path=args.raiz / "data" / "prazos.yaml", cal=cal, hoje=hoje)
+               regras_path=args.raiz / "data" / "prazos.yaml", cal=cal, hoje=hoje, assistente=config.assistente)
     return 0
 
 

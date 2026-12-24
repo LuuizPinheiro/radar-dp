@@ -86,6 +86,15 @@ export async function enviar(env: Env, chatId: number, html: string, teclado?: B
   }
 }
 
+/** Foto por URL; é só enfeite, então uma falha não impede a mensagem que vem depois. */
+export async function enviarFoto(env: Env, chatId: number, url: string): Promise<void> {
+  try {
+    await chamar(env, "sendPhoto", { chat_id: chatId, photo: url });
+  } catch {
+    // ignorado
+  }
+}
+
 /** Tira o "carregando" do botão tocado; falha aqui é só cosmética. */
 export async function responderBotao(env: Env, callbackId: string, aviso?: string): Promise<void> {
   try {

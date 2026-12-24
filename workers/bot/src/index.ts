@@ -1,9 +1,9 @@
 import { cancelar, iniciarGerenciar, tratarBotao, tratarTextoGerenciar } from "./gerenciar";
-import { cmdHoje, cmdPrazos, textoAjuda } from "./comandos";
+import { cmdHoje, cmdPrazos, COMO_PERGUNTAR, textoAjuda } from "./comandos";
 import { primeiraVez } from "./memoria";
 import { responderPergunta } from "./pergunta";
 import { AVISO_DADOS, autorizado, idsAutorizados, temDadoPessoal } from "./seguranca";
-import { enviar, responderBotao } from "./telegram";
+import { enviar, enviarFoto, responderBotao } from "./telegram";
 import type { Env } from "./tipos";
 
 type Update = {
@@ -24,6 +24,9 @@ export async function tratarMensagem(env: Env, chatId: number, texto: string): P
   }
   switch (comando(texto)) {
     case "start":
+      await enviarFoto(env, chatId, new URL("img/claudinha-acenando.jpg", env.SITE_URL).toString());
+      await enviar(env, chatId, textoAjuda(env.ASSISTENTE));
+      return;
     case "ajuda":
     case "help":
       await enviar(env, chatId, textoAjuda(env.ASSISTENTE));
@@ -49,6 +52,14 @@ export async function tratarMensagem(env: Env, chatId: number, texto: string): P
       if (await tratarTextoGerenciar(env, chatId, texto)) return;
       await enviar(env, chatId, await responderPergunta(env, chatId, texto.trim()));
   }
+}
+
+/** Botões do boletim diário (radar_dp/boletim.py, teclado_telegram): valem sempre, sem rascunho. */
+async function tratarBotaoBoletim(env: Env, chatId: number, callbackId: string, dados: string): Promise<boolean> {
+  if (dados !== "r:prazos" && dados !== "r:perguntar") return false;
+  await responderBotao(env, callbackId);
+  await enviar(env, chatId, dados === "r:prazos" ? await cmdPrazos(env) : COMO_PERGUNTAR);
+  return true;
 }
 
 export const AVISO_ERRO = "😕 Tive um erro ao responder. Tente de novo em instantes.";
@@ -95,7 +106,10 @@ export default {
       if (!(await primeiraVez(env.DB, update.update_id))) return new Response("ok");
       const callbackId = botao.id;
       const dados = botao.data ?? "";
-      ctx.waitUntil(processar(env, chatBotao, () => tratarBotao(env, chatBotao, callbackId, dados)));
+      ctx.waitUntil(processar(env, chatBotao, async () => {
+        if (await tratarBotaoBoletim(env, chatBotao, callbackId, dados)) return;
+        await tratarBotao(env, chatBotao, callbackId, dados);
+      }));
       return new Response("ok");
     }
 

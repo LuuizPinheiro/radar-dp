@@ -173,3 +173,48 @@ def test_cli_site_nao_envia(tmp_path, monkeypatch):
     assert (tmp_path / "site_src" / "index.md").exists()
     assert (tmp_path / "site_src" / "api" / "feriados.json").exists()
     assert (tmp_path / "site_src" / "prazos.md").exists()
+
+
+# ---------- página inicial ----------
+
+def _inicio(tmp_path, b, **k):
+    salvar(b, tmp_path / "b")
+    gerar_site(tmp_path / "b", tmp_path / "s", hoje=date(2026, 12, 7), assistente="Claudinha do RH", **k)
+    return (tmp_path / "s/index.md").read_text("utf-8")
+
+
+def test_inicio_apresenta_a_assistente_e_escapa_html(tmp_path):
+    item = ItemBruto("DOU", "Lei <b> & B", "MTE", date(2026, 12, 7), "https://fonte/x?a=1&b=2", "")
+    html = _inicio(tmp_path, Boletim(date(2026, 12, 7), [ItemResumido(item, "r", "p <i>")], []))
+    assert "Claudinha do RH" in html and "1 novidade" in html and "img/claudinha-lendo.jpg" in html
+    assert "Lei &lt;b&gt; &amp; B" in html and "p &lt;i&gt;" in html and "a=1&amp;b=2" in html
+    assert html.count("<h1") == 1
+
+
+def test_inicio_sem_novidades_e_sem_fontes_dizem_coisas_diferentes(tmp_path):
+    d = date(2026, 12, 7)
+    vazio = _inicio(tmp_path / "1", Boletim(d, [], []))
+    fora = _inicio(tmp_path / "2", Boletim(d, [], [], sem_fontes=True))
+    assert "Sem novidades relevantes" in vazio and "não consegui consultar" in fora
+    assert "Sem novidades" not in fora
+
+
+def test_inicio_mostra_so_prazos_validados(tmp_path):
+    regras = _regras(tmp_path, [_regra(), _regra(id="outra", obrigacao="Outra", validado=False)])
+    html = _inicio(tmp_path, boletim(date(2026, 12, 7)), regras_path=regras, cal=Calendario())
+    assert "FGTS" in html and "<b>18</b>" in html and "Outra" not in html
+
+
+def test_inicio_sem_prazo_validado_convida_a_validar(tmp_path):
+    regras = _regras(tmp_path, [_regra(validado=False)])
+    html = _inicio(tmp_path, boletim(date(2026, 12, 7)), regras_path=regras, cal=Calendario())
+    assert "Nenhum prazo validado ainda" in html and "prazos-em-revisao/" in html
+
+
+def test_inicio_mostra_avisos_e_semana(tmp_path):
+    b = boletim(date(2026, 12, 7))
+    b.avisos = ["Fonte DOU indisponível hoje."]
+    b.semana, b.semana_inicio = [b.itens[0]], date(2026, 11, 30)
+    html = _inicio(tmp_path, b)
+    assert "Fonte DOU indisponível hoje." in html
+    assert "semana passada" in html and "boletins/2026-12-07/" in html

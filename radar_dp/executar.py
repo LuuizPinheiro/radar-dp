@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from radar_dp.boletim import carregar, formatar_email, formatar_telegram, salvar, ultimo_salvo
+from radar_dp.boletim import carregar, formatar_email, formatar_telegram, salvar, teclado_telegram, ultimo_salvo
 from radar_dp.config import Config, Segredos, carregar_config
 from radar_dp.envio import enviar_email, enviar_telegram
 from radar_dp.filtro import Vistos, prefiltrar
@@ -185,7 +185,8 @@ def executar(data: date, raiz: Path, config: Config, segredos: Segredos, cliente
             if _id_chat(chat_id) in boletim.telegram_ok:
                 continue
             try:
-                enviar_telegram(mensagens, segredos.telegram_token, [chat_id], cliente)
+                enviar_telegram(mensagens, segredos.telegram_token, [chat_id], cliente,
+                                teclado=teclado_telegram(config.site_url))
                 boletim.telegram_ok.append(_id_chat(chat_id))
                 salvar(boletim, pasta)
             except Exception as erro:
@@ -247,7 +248,8 @@ def main(argv: list[str] | None = None) -> int:
         log.error("Feriados locais ignorados: %s", erro)
         cal = Calendario(config.uf)
     gerar_site(args.raiz / "data" / "boletins", args.raiz / "site_src",
-               regras_path=args.raiz / "data" / "prazos.yaml", cal=cal, hoje=args.data)
+               regras_path=args.raiz / "data" / "prazos.yaml", cal=cal, hoje=args.data,
+               assistente=config.assistente)
     if boletim is not None and not args.sem_envio and _canal_pendente(boletim, segredos):
         log.error("Algum canal configurado não recebeu o boletim")
         return 1

@@ -1,18 +1,33 @@
 site_name: Radar DP
 site_description: Novidades trabalhistas e previdenciárias para RH e Departamento Pessoal
+site_url: https://luuizpinheiro.github.io/radar-dp/
+repo_url: https://github.com/LuuizPinheiro/radar-dp
+repo_name: Código aberto
 docs_dir: site_src
 site_dir: _site
 theme:
   name: material
+  custom_dir: overrides
   language: pt-BR
+  logo: img/logo.png
+  favicon: img/favicon.png
+  font:
+    text: Figtree
   palette:
-    primary: green
+    primary: custom
+    accent: custom
+  features:
+    - navigation.tabs
+    - navigation.top
+extra_css:
+  - https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&display=swap
+  - css/radar.css
 markdown_extensions:
   - admonition
 nav:
   - Início: index.md
-  - Arquivo: arquivo.md
   - Prazos: prazos.md
+  - Arquivo: arquivo.md
   - Prazos em revisão: prazos-em-revisao.md
   - Sobre: sobre.md
 not_in_nav: |
