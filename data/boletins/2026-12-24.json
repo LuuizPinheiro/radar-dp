@@ -65,9 +65,12 @@
   "avisos": [
     "Não consegui consultar hoje: TST. Tento de novo no próximo boletim."
   ],
-  "enviado_telegram": false,
-  "enviado_email": false,
-  "telegram_ok": [],
+  "enviado_telegram": true,
+  "enviado_email": true,
+  "telegram_ok": [
+    "199f1cc986d7b097",
+    "3fe8fcecf61cc3df"
+  ],
   "semana": [],
   "semana_inicio": null,
   "destaques_semana": [],
