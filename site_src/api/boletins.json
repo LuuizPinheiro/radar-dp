@@ -1,6 +1,73 @@
 {
- "gerado_em": "2026-12-25",
+ "gerado_em": "2026-12-28",
  "boletins": [
+  {
+   "data": "2026-12-28",
+   "itens": [
+    {
+     "titulo": "Ministério da Previdência Social lança balanço da gestão 2023-2026",
+     "orgao": "Ministério da Previdência Social",
+     "fonte": "Ministério da Previdência Social",
+     "link": "https://www.gov.br/previdencia/pt-br/noticias/2026/dezembro/ministerio-da-previdencia-social-lanca-balanco-da-gestao-2023-2026",
+     "resumo": "",
+     "na_pratica": ""
+    },
+    {
+     "titulo": "EBC esclarece atuação na cobertura da posse",
+     "orgao": "Agência Brasil (Justiça)",
+     "fonte": "Agência Brasil (Justiça)",
+     "link": "https://agenciabrasil.ebc.com.br/cultura/noticia/2026-12/ebc-esclarece-atuacao-na-cobertura-da-posse",
+     "resumo": "",
+     "na_pratica": ""
+    },
+    {
+     "titulo": "PF prende advogado investigado por incitar atentado contra Lula",
+     "orgao": "Agência Brasil (Justiça)",
+     "fonte": "Agência Brasil (Justiça)",
+     "link": "https://agenciabrasil.ebc.com.br/justica/noticia/2026-12/pf-prende-advogado-investigado-por-incitar-atentado-contra-lula",
+     "resumo": "",
+     "na_pratica": ""
+    },
+    {
+     "titulo": "Lei fixa idade máxima para ingresso nas polícias e nos bombeiros militares",
+     "orgao": "Câmara dos Deputados",
+     "fonte": "Câmara dos Deputados",
+     "link": "https://www.camara.leg.br/noticias/1332844-lei-fixa-idade-maxima-para-ingresso-nas-policias-e-nos-bombeiros-militares",
+     "resumo": "",
+     "na_pratica": ""
+    },
+    {
+     "titulo": "Vale-cultura já pode ser usado em eventos esportivos",
+     "orgao": "Senado Federal",
+     "fonte": "Senado Federal",
+     "link": "https://www12.senado.leg.br/noticias/materias/2026/12/28/vale-cultura-ja-pode-ser-usado-em-eventos-esportivos",
+     "resumo": "",
+     "na_pratica": ""
+    },
+    {
+     "titulo": "Salário mínimo será de R$ 1.743 em 2027",
+     "orgao": "Senado Federal",
+     "fonte": "Senado Federal",
+     "link": "https://www12.senado.leg.br/noticias/materias/2026/12/28/salario-minimo-sera-de-r-1-743-em-2027",
+     "resumo": "",
+     "na_pratica": ""
+    },
+    {
+     "titulo": "Em ano de eleições e tarifaço, Senado vota medidas para a economia",
+     "orgao": "Senado Federal",
+     "fonte": "Senado Federal",
+     "link": "https://www12.senado.leg.br/noticias/materias/2026/12/28/em-ano-de-eleicoes-e-tarifaco-senado-vota-medidas-para-a-economia",
+     "resumo": "",
+     "na_pratica": ""
+    }
+   ],
+   "avisos": [
+    "Não consegui consultar hoje: DOU, TST. Tento de novo no próximo boletim.",
+    "Resumo automático indisponível hoje."
+   ],
+   "sem_fontes": false,
+   "prazos": []
+  },
   {
    "data": "2026-12-24",
    "itens": [
