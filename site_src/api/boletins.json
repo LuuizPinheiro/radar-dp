@@ -1,6 +1,40 @@
 {
- "gerado_em": "2026-12-28",
+ "gerado_em": "2026-12-29",
  "boletins": [
+  {
+   "data": "2026-12-29",
+   "itens": [
+    {
+     "titulo": "LEI Nº 15.601, DE 28 DE DEZEMBRO DE 2026",
+     "orgao": "Atos do Poder Legislativo",
+     "fonte": "DOU",
+     "link": "https://www.in.gov.br/web/dou/-/lei-n-15.601-de-28-de-dezembro-de-2026-753054869",
+     "resumo": "A Lei 15.601/2026 altera a CLT para instituir o contrato de primeiro emprego e a Lei Orgânica da Seguridade Social, após rejeição de veto pelo Congresso Nacional.",
+     "na_pratica": "Conferir a publicação."
+    },
+    {
+     "titulo": "Lei garante benefício social a trabalhador contratado por safra",
+     "orgao": "Senado Federal",
+     "fonte": "Senado Federal",
+     "link": "https://www12.senado.leg.br/noticias/materias/2026/12/29/lei-garante-beneficio-social-a-trabalhador-contratado-por-safra",
+     "resumo": "A Lei 15.600/2026 estabelece que a remuneração de trabalhadores safristas não entra no cálculo da renda familiar para benefícios sociais e dispensa o eSocial de campo específico sobre o tema enquanto não criado.",
+     "na_pratica": "O DP fica dispensado de enviar informações específicas sobre o contrato de safra no eSocial para fins de manutenção de benefícios sociais até a criação de campo próprio no sistema."
+    },
+    {
+     "titulo": "Promulgada lei que institui contrato de primeiro emprego",
+     "orgao": "Senado Federal",
+     "fonte": "Senado Federal",
+     "link": "https://www12.senado.leg.br/noticias/materias/2026/12/29/promulgada-lei-que-institui-contrato-de-primeiro-emprego",
+     "resumo": "Foi promulgada a Lei 15.601/2026, criando o contrato de primeiro emprego para jovens de 18 a 29 anos, com redução de FGTS e contribuição previdenciária patronal.",
+     "na_pratica": "O DP deve avaliar a nova modalidade de contratação e as reduções de encargos aplicáveis para jovens de 18 a 29 anos sem experiência formal."
+    }
+   ],
+   "avisos": [
+    "Não consegui consultar hoje: TST. Tento de novo no próximo boletim."
+   ],
+   "sem_fontes": false,
+   "prazos": []
+  },
   {
    "data": "2026-12-28",
    "itens": [
