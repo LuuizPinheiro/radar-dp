@@ -1,0 +1,22 @@
+{
+  "data": "2026-12-31",
+  "itens": [],
+  "avisos": [
+    "Não consegui consultar hoje: TST. Tento de novo no próximo boletim."
+  ],
+  "enviado_telegram": false,
+  "enviado_email": false,
+  "telegram_ok": [],
+  "semana": [],
+  "semana_inicio": null,
+  "destaques_semana": [],
+  "prazos": [],
+  "falhas": [
+    {
+      "fonte": "TST",
+      "erro": "AttributeError"
+    }
+  ],
+  "sem_fontes": false,
+  "aviso_tecnico_enviado": false
+}

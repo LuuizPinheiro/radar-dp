@@ -1,6 +1,15 @@
 {
- "gerado_em": "2026-12-30",
+ "gerado_em": "2026-12-31",
  "boletins": [
+  {
+   "data": "2026-12-31",
+   "itens": [],
+   "avisos": [
+    "Não consegui consultar hoje: TST. Tento de novo no próximo boletim."
+   ],
+   "sem_fontes": false,
+   "prazos": []
+  },
   {
    "data": "2026-12-30",
    "itens": [
