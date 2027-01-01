@@ -27,7 +27,7 @@
 - **Regra:** Último dia útil de cada mês
 - **Base legal:** [IN RFB 2.237/2024, na redação da IN RFB 2.248/2025](https://www.gov.br/pt-br/servicos/declarar-debitos-e-creditos-previdenciarios-e-de-outras-entidades-e-fundos)
 - **Observação:** Em dezembro o cálculo dá 31/12; conferir se a Receita considera esse dia útil (não há expediente bancário).
-- **Próximos vencimentos:** 31/12/2026, 29/01/2027, 26/02/2027
+- **Próximos vencimentos:** 29/01/2027, 26/02/2027, 31/03/2027
 
 ### DARF das contribuições previdenciárias (DCTFWeb): pagamento
 
@@ -67,7 +67,7 @@
 - **Situação:** 🕵️ a validar
 - **Regra:** Todo ano em 20/12; em dia não útil, antecipa para o dia útil anterior
 - **Base legal:** [Lei 4.749/1965, art. 1º](https://www.planalto.gov.br/ccivil_03/leis/l4749.htm)
-- **Próximos vencimentos:** 20/12/2027, 20/12/2028
+- **Próximos vencimentos:** 20/12/2027, 20/12/2028, 20/12/2029
 
 ### Férias: pagamento até 2 dias antes do início
 
